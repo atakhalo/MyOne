@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+z-TempForAI/
+z-DelForAI/
+TestResults/

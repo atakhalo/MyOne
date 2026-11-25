@@ -1,0 +1,80 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyOne.Desktop.Views.SettingsWindow"
+        Title="设置"
+        Icon="/Assets/myone.ico"
+        Width="540"
+        Height="620"
+        MinWidth="480"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppBackground}">
+  <Grid RowDefinitions="Auto,*,Auto">
+    <StackPanel Margin="24,20,24,12" Spacing="2">
+      <TextBlock Text="设置" Classes="h1" />
+      <TextBlock Text="仅保存在本机数据目录，不上传" Classes="muted" />
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="1" Padding="24,0,24,16">
+      <StackPanel Spacing="16">
+        <StackPanel Spacing="6">
+          <TextBlock Text="全局热键" Classes="label" />
+          <TextBox AutomationProperties.AutomationId="settings.hotkey"
+                   Text="{Binding HotKey}"
+                   Watermark="Win+`" />
+          <TextBlock Text="格式：修饰键 + 按键，例如 Win+`、Ctrl+Shift+M、Alt+F1"
+                     Classes="tertiary" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="外观主题" Classes="label" />
+          <ComboBox ItemsSource="{Binding ThemeOptions}"
+                    SelectedItem="{Binding Theme}"
+                    DisplayMemberBinding="{Binding Label}"
+                    HorizontalAlignment="Stretch" />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+          <TextBlock Text="启动与驻留" Classes="label" />
+          <CheckBox Content="开机自动启动" IsChecked="{Binding AutoStart}" />
+          <TextBlock Text="关闭窗口会收起到托盘；按 Esc 隐藏；执行后不会再自动隐藏。"
+                     Classes="tertiary"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="数据目录" Classes="label" />
+          <Grid ColumnDefinitions="*,8,Auto">
+            <TextBox Grid.Column="0" Text="{Binding DataDirectory}" IsReadOnly="True" />
+            <Button Grid.Column="2" Classes="secondary" Content="打开" Click="OnOpenDataFolder" />
+          </Grid>
+          <TextBlock Text="包含 items.json、groups.json、settings.json 与自动备份"
+                     Classes="tertiary" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <Border Grid.Row="2"
+            BorderBrush="{DynamicResource AppBorder}"
+            BorderThickness="0,1,0,0"
+            Padding="24,12">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock Text="{Binding ErrorMessage}"
+                   Foreground="{DynamicResource AppDanger}"
+                   VerticalAlignment="Center"
+                   TextWrapping="Wrap" />
+        <Button Grid.Column="1"
+                Classes="secondary"
+                AutomationProperties.AutomationId="settings.cancel"
+                Content="取消"
+                Click="OnCancel" />
+        <Button Grid.Column="2"
+                Classes="primary"
+                AutomationProperties.AutomationId="settings.save"
+                Content="保存"
+                Click="OnSave"
+                Margin="8,0,0,0" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

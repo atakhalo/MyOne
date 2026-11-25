@@ -1,0 +1,55 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="AppBackground" Color="#F5F7F6" />
+      <SolidColorBrush x:Key="AppSidebar" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AppTitleBar" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AppSurface" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AppPanel" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AppSurfaceHover" Color="#F3F6F4" />
+      <SolidColorBrush x:Key="AppSurfacePressed" Color="#EAF0EC" />
+      <SolidColorBrush x:Key="AppBorder" Color="#E4EAE7" />
+      <SolidColorBrush x:Key="AppText" Color="#14201B" />
+      <SolidColorBrush x:Key="AppTextSecondary" Color="#5F6F68" />
+      <SolidColorBrush x:Key="AppTextTertiary" Color="#93A19B" />
+      <SolidColorBrush x:Key="AppAccent" Color="#16A34A" />
+      <SolidColorBrush x:Key="AppAccentHover" Color="#15803D" />
+      <SolidColorBrush x:Key="AppAccentSoft" Color="#E8F5EC" />
+      <SolidColorBrush x:Key="AppAccentText" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AppDanger" Color="#D93B3B" />
+      <SolidColorBrush x:Key="AppDangerSoft" Color="#FDECEC" />
+      <SolidColorBrush x:Key="AppSuccess" Color="#16A34A" />
+      <SolidColorBrush x:Key="AppNavSelected" Color="#E8F5EC" />
+      <SolidColorBrush x:Key="AppSearchBackground" Color="#F1F5F2" />
+      <SolidColorBrush x:Key="AppCodeBackground" Color="#F7FAF8" />
+      <SolidColorBrush x:Key="AppCodeText" Color="#2A3731" />
+      <SolidColorBrush x:Key="AppSelection" Color="#CDEBD8" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="AppBackground" Color="#0B0F0D" />
+      <SolidColorBrush x:Key="AppSidebar" Color="#171E1B" />
+      <SolidColorBrush x:Key="AppTitleBar" Color="#171E1B" />
+      <SolidColorBrush x:Key="AppSurface" Color="#202924" />
+      <SolidColorBrush x:Key="AppPanel" Color="#171F1B" />
+      <SolidColorBrush x:Key="AppSurfaceHover" Color="#28322C" />
+      <SolidColorBrush x:Key="AppSurfacePressed" Color="#303B35" />
+      <SolidColorBrush x:Key="AppBorder" Color="#2B3530" />
+      <SolidColorBrush x:Key="AppText" Color="#E9EEEC" />
+      <SolidColorBrush x:Key="AppTextSecondary" Color="#8D9793" />
+      <SolidColorBrush x:Key="AppTextTertiary" Color="#5F6966" />
+      <SolidColorBrush x:Key="AppAccent" Color="#4ADE80" />
+      <SolidColorBrush x:Key="AppAccentHover" Color="#6EE7A0" />
+      <SolidColorBrush x:Key="AppAccentSoft" Color="#17281F" />
+      <SolidColorBrush x:Key="AppAccentText" Color="#06120B" />
+      <SolidColorBrush x:Key="AppDanger" Color="#F87171" />
+      <SolidColorBrush x:Key="AppDangerSoft" Color="#2A1A1A" />
+      <SolidColorBrush x:Key="AppSuccess" Color="#4ADE80" />
+      <SolidColorBrush x:Key="AppNavSelected" Color="#1E2A24" />
+      <SolidColorBrush x:Key="AppSearchBackground" Color="#1D2522" />
+      <SolidColorBrush x:Key="AppCodeBackground" Color="#0B0F0D" />
+      <SolidColorBrush x:Key="AppCodeText" Color="#C9D3CE" />
+      <SolidColorBrush x:Key="AppSelection" Color="#234034" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

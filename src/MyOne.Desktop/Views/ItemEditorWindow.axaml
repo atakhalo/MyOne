@@ -1,0 +1,180 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyOne.Desktop.Views.ItemEditorWindow"
+        Title="编辑条目"
+        Icon="/Assets/myone.ico"
+        Width="600"
+        Height="720"
+        MinWidth="520"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppBackground}">
+  <Grid RowDefinitions="Auto,*,Auto">
+    <StackPanel Margin="24,20,24,12" Spacing="2">
+      <TextBlock Text="{Binding HeaderText}" Classes="h1" />
+      <TextBlock Text="配置条目在主面板中点击后执行的动作" Classes="muted" />
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="1" Padding="24,0,24,16">
+      <StackPanel Spacing="14">
+        <StackPanel Spacing="6">
+          <TextBlock Text="标题" Classes="label" />
+          <TextBox AutomationProperties.AutomationId="editor.title"
+                   Text="{Binding Title}"
+                   Watermark="例如：打开项目目录" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,12,*">
+          <StackPanel Grid.Column="0" Spacing="6">
+            <TextBlock Text="动作类型" Classes="label" />
+            <ComboBox ItemsSource="{Binding Types}"
+                      SelectedItem="{Binding SelectedType}"
+                      DisplayMemberBinding="{Binding Label}"
+                      HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Spacing="6">
+            <TextBlock Text="图标" Classes="label" />
+            <ComboBox ItemsSource="{Binding IconOptions}"
+                      SelectedItem="{Binding BuiltinIcon}"
+                      HorizontalAlignment="Stretch" />
+          </StackPanel>
+        </Grid>
+
+        <StackPanel Spacing="6" IsVisible="{Binding ShowTarget}">
+          <TextBlock Text="{Binding TargetLabel}" Classes="label" />
+          <Grid ColumnDefinitions="*,8,Auto">
+            <TextBox Grid.Column="0" Text="{Binding Target}" Watermark="路径或网址" />
+            <Button Grid.Column="2"
+                    Classes="secondary"
+                    Content="浏览…"
+                    Click="OnBrowseTarget"
+                    IsVisible="{Binding ShowBrowseTarget}" />
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding ShowArguments}">
+          <TextBlock Text="参数（可选）" Classes="label" />
+          <TextBox Text="{Binding Arguments}" Watermark="传递给程序或脚本的参数" />
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding ShowWorkingDirectory}">
+          <TextBlock Text="工作目录（可选）" Classes="label" />
+          <Grid ColumnDefinitions="*,8,Auto">
+            <TextBox Grid.Column="0" Text="{Binding WorkingDirectory}" />
+            <Button Grid.Column="2" Classes="secondary" Content="选择…" Click="OnBrowseWorkingDirectory" />
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding ShowInterpreter}">
+          <TextBlock Text="解释器（可选，留空自动探测）" Classes="label" />
+          <TextBox Text="{Binding Interpreter}" Watermark="例如：powershell.exe / py.exe" />
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding ShowOpenWith}">
+          <TextBlock Text="打开方式（可选，留空用系统默认程序）" Classes="label" />
+          <Grid ColumnDefinitions="*,8,Auto">
+            <TextBox Grid.Column="0" Text="{Binding OpenWith}" Watermark="指定 exe 路径" />
+            <Button Grid.Column="2" Classes="secondary" Content="选择…" Click="OnBrowseOpenWith" />
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding ShowPaths}">
+          <TextBlock Text="文件夹路径（每行一个）" Classes="label" />
+          <TextBox Text="{Binding PathsText}"
+                   AcceptsReturn="True"
+                   Height="110"
+                   TextWrapping="NoWrap"
+                   FontFamily="Consolas, Microsoft YaHei UI" />
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding ShowCommands}">
+          <TextBlock Text="命令（每行一条，格式：可执行文件|参数）" Classes="label" />
+          <TextBox Text="{Binding CommandsText}"
+                   AcceptsReturn="True"
+                   Height="110"
+                   TextWrapping="NoWrap"
+                   FontFamily="Consolas, Microsoft YaHei UI" />
+        </StackPanel>
+
+        <StackPanel Spacing="10" IsVisible="{Binding ShowUrlOptions}">
+          <StackPanel Spacing="6">
+            <TextBlock Text="打开方式" Classes="label" />
+            <ComboBox ItemsSource="{Binding UrlModes}"
+                      SelectedItem="{Binding SelectedUrlMode}"
+                      DisplayMemberBinding="{Binding Label}"
+                      HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <StackPanel Spacing="6" IsVisible="{Binding ShowBrowser}">
+            <TextBlock Text="浏览器路径" Classes="label" />
+            <Grid ColumnDefinitions="*,8,Auto">
+              <TextBox Grid.Column="0" Text="{Binding Browser}" Watermark="例如：C:\Program Files\Google\Chrome\Application\chrome.exe" />
+              <Button Grid.Column="2" Classes="secondary" Content="选择…" Click="OnBrowseBrowser" />
+            </Grid>
+          </StackPanel>
+          <StackPanel Spacing="6" IsVisible="{Binding ShowProfile}">
+            <TextBlock Text="独立实例数据目录（可选）" Classes="label" />
+            <TextBox Text="{Binding ProfileDirectory}" Watermark="留空则使用 MyOne 数据目录下的 profiles" />
+          </StackPanel>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding ShowScriptOptions}">
+          <StackPanel Grid.Column="0" Spacing="6">
+            <TextBlock Text="超时（秒，0 为不限制）" Classes="label" />
+            <TextBox Text="{Binding TimeoutText}" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Spacing="6">
+            <TextBlock Text="输出编码" Classes="label" />
+            <ComboBox ItemsSource="{Binding EncodingOptions}"
+                      SelectedItem="{Binding EncodingName}"
+                      HorizontalAlignment="Stretch" />
+          </StackPanel>
+        </Grid>
+
+        <CheckBox Content="以管理员身份运行（触发 UAC）"
+                  IsChecked="{Binding RunAsAdmin}"
+                  IsVisible="{Binding ShowRunAsAdmin}" />
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="标签（逗号分隔）" Classes="label" />
+          <TextBox Text="{Binding TagsText}" Watermark="例如：工作, 常用" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="备注（可选）" Classes="label" />
+          <TextBox Text="{Binding Note}" AcceptsReturn="True" Height="80" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="自定义图标文件（可选）" Classes="label" />
+          <Grid ColumnDefinitions="*,8,Auto">
+            <TextBox Grid.Column="0" Text="{Binding IconPath}" Watermark="png / jpg / ico" />
+            <Button Grid.Column="2" Classes="secondary" Content="选择…" Click="OnBrowseIcon" />
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <Border Grid.Row="2"
+            BorderBrush="{DynamicResource AppBorder}"
+            BorderThickness="0,1,0,0"
+            Padding="24,12">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock Text="{Binding ErrorMessage}"
+                   Foreground="{DynamicResource AppDanger}"
+                   VerticalAlignment="Center"
+                   TextWrapping="Wrap" />
+        <Button Grid.Column="1"
+                Classes="secondary"
+                AutomationProperties.AutomationId="editor.cancel"
+                Content="取消"
+                Click="OnCancel" />
+        <Button Grid.Column="2"
+                Classes="primary"
+                AutomationProperties.AutomationId="editor.save"
+                Content="保存"
+                Click="OnSave"
+                Margin="8,0,0,0" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

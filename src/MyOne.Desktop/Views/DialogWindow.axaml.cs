@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 
 namespace MyOne.Desktop.Views;
@@ -63,9 +64,10 @@ public partial class DialogWindow : Window
     {
         base.OnOpened(e);
 
+        TitleText.Text = Title ?? "MyOne";
         InputBox.IsVisible = _inputMode;
         AcceptButton.IsVisible = _confirmMode || _inputMode;
-        CancelButton.Content = _confirmMode ? "取消" : "关闭";
+        CancelButton.Content = _confirmMode || _inputMode ? "取消" : "关闭";
 
         if (_inputMode)
         {
@@ -75,6 +77,28 @@ public partial class DialogWindow : Window
         else
         {
             AcceptButton.Focus();
+        }
+    }
+
+    private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            BeginMoveDrag(e);
+        }
+    }
+
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            OnCancel(sender, e);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter)
+        {
+            OnAccept(sender, e);
+            e.Handled = true;
         }
     }
 }

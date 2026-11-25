@@ -205,9 +205,39 @@ public partial class App : Application
             Diag.Log($"写入就绪标记失败：{ex.Message}");
         }
 
-        if (!string.IsNullOrWhiteSpace(_args.ScreenshotPath))
+        if (!string.IsNullOrWhiteSpace(_args.ScriptPath))
+        {
+            _ = RunScriptAsync(_args.ScriptPath);
+        }
+        else if (!string.IsNullOrWhiteSpace(_args.ScreenshotPath))
         {
             _ = CaptureScreenshotAsync(_args.ScreenshotPath);
+        }
+    }
+
+    private async Task RunScriptAsync(string path)
+    {
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop ||
+            desktop.MainWindow is not Window window)
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Delay(600);
+            await DevScriptRunner.RunAsync(window, path);
+        }
+        catch (Exception ex)
+        {
+            Diag.Log($"开发脚本失败：{ex}");
+        }
+        finally
+        {
+            if (_args.ScreenshotExit)
+            {
+                desktop.Shutdown();
+            }
         }
     }
 

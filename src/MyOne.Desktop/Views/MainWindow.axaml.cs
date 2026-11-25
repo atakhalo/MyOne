@@ -51,12 +51,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        Application.Current.RequestedThemeVariant = theme switch
-        {
-            "Light" => ThemeVariant.Light,
-            "Dark" => ThemeVariant.Dark,
-            _ => ThemeVariant.Default
-        };
+        // 界面固定深色单主题（设计稿第 14 节），不再跟随系统或设置切换。
+        Application.Current.RequestedThemeVariant = ThemeVariant.Dark;
     }
 
     protected override void OnOpened(EventArgs e)
@@ -64,6 +60,33 @@ public partial class MainWindow : Window
         base.OnOpened(e);
         UpdateWindowStateVisuals();
         SizeChanged += (_, _) => UpdateWindowStateVisuals();
+    }
+
+    private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == WindowStateProperty)
+        {
+            UpdateWindowStateVisuals();
+        }
+    }
+
+    private void UpdateWindowStateVisuals()
+    {
+        var maximized = WindowState == WindowState.Maximized;
+        MaximizeGlyph.IsVisible = !maximized;
+        RestoreGlyph.IsVisible = maximized;
+    }
+
+    private void OnTitleBarDoubleTapped(object? sender, TappedEventArgs e) => ToggleMaximize();
+
+    private void OnToggleMaximize(object? sender, RoutedEventArgs e) => ToggleMaximize();
+
+    private void ToggleMaximize()
+    {
+        WindowState = WindowState == WindowState.Maximized
+            ? WindowState.Normal
+            : WindowState.Maximized;
+        UpdateWindowStateVisuals();
     }
 
     private void WatchTask(TaskViewModel? task)
@@ -99,21 +122,6 @@ public partial class MainWindow : Window
 
     private void OnSettingsChanged() => ApplyTheme(_viewModel.Settings.Theme);
 
-    private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property == WindowStateProperty)
-        {
-            UpdateWindowStateVisuals();
-        }
-    }
-
-    private void UpdateWindowStateVisuals()
-    {
-        var maximized = WindowState == WindowState.Maximized;
-        MaximizeGlyph.IsVisible = !maximized;
-        RestoreGlyph.IsVisible = maximized;
-    }
-
     private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
@@ -122,19 +130,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnTitleBarDoubleTapped(object? sender, TappedEventArgs e) => ToggleMaximize();
-
     private void OnMinimize(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
-    private void OnToggleMaximize(object? sender, RoutedEventArgs e) => ToggleMaximize();
-
     private void OnClose(object? sender, RoutedEventArgs e) => Hide();
-
-    private void ToggleMaximize()
-    {
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-        UpdateWindowStateVisuals();
-    }
 
     /// <summary>无边框窗口需要自行处理边缘拖拽改变大小。</summary>
     private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -264,6 +262,7 @@ public partial class MainWindow : Window
     private Point? _cardDragStart;
     private PointerPressedEventArgs? _cardDragArgs;
     private ItemViewModel? _cardDragItem;
+    private ItemViewModel? _dropTarget;
 
     private void OnCardPointerPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -311,11 +310,26 @@ public partial class MainWindow : Window
         ResetCardDrag();
 
         await DragDrop.DoDragDrop(trigger, data, DragDropEffects.Move);
+        ClearDropTarget();
     }
 
     private void OnCardDragOver(object? sender, DragEventArgs e)
     {
-        e.DragEffects = e.Data.Contains("myone/item") ? DragDropEffects.Move : DragDropEffects.None;
+        if (!e.Data.Contains("myone/item"))
+        {
+            e.DragEffects = DragDropEffects.None;
+            return;
+        }
+
+        e.DragEffects = DragDropEffects.Move;
+
+        if (sender is Control { DataContext: ItemViewModel target } &&
+            !ReferenceEquals(_dropTarget, target))
+        {
+            ClearDropTarget();
+            _dropTarget = target;
+            target.IsDropTarget = true;
+        }
     }
 
     private void OnCardDrop(object? sender, DragEventArgs e)
@@ -330,11 +344,28 @@ public partial class MainWindow : Window
 
         if (source is null || source == target)
         {
+            ClearDropTarget();
             return;
         }
 
-        _viewModel.MoveItemBefore(source, target);
-        e.Handled = true;
+        try
+        {
+            _viewModel.MoveItemBefore(source, target);
+            e.Handled = true;
+        }
+        finally
+        {
+            ClearDropTarget();
+        }
+    }
+
+    private void ClearDropTarget()
+    {
+        if (_dropTarget is not null)
+        {
+            _dropTarget.IsDropTarget = false;
+            _dropTarget = null;
+        }
     }
 
     private void ResetCardDrag()

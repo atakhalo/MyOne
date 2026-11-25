@@ -29,9 +29,29 @@ public sealed partial class ItemViewModel : ObservableObject
 
     public string? Note => Model.Note;
 
+    public bool HasNote => !string.IsNullOrWhiteSpace(Model.Note);
+
     public string TagsText => string.Join(" · ", Model.Tags);
 
     public bool HasTags => Model.Tags.Count > 0;
+
+    /// <summary>类型语义色：磁贴图标底色与描边共用（设计稿第 11.1 节）。</summary>
+    public Color TypeColor => Model.Action.Type switch
+    {
+        ActionType.Executable => Color.Parse("#6C8CFF"),
+        ActionType.Script => Color.Parse("#4CC38A"),
+        ActionType.File => Color.Parse("#E8B04B"),
+        ActionType.Folder or ActionType.FolderSet => Color.Parse("#59B6D9"),
+        ActionType.Url => Color.Parse("#B78BFA"),
+        ActionType.Command or ActionType.CommandSet => Color.Parse("#5EC8B0"),
+        _ => Color.Parse("#A0A9BC")
+    };
+
+    public IBrush TypeBrush => new SolidColorBrush(TypeColor);
+
+    /// <summary>类型色 13% 透明度，用作磁贴图标底。</summary>
+    public IBrush TypeBrushSoft =>
+        new SolidColorBrush(Color.FromArgb(0x21, TypeColor.R, TypeColor.G, TypeColor.B));
 
     public string TypeLabel => Model.Action.Type switch
     {
@@ -73,11 +93,29 @@ public sealed partial class ItemViewModel : ObservableObject
 
     public bool HasChildren => Children.Count > 0;
 
+    public string ChildCount => Children.Count.ToString();
+
+    /// <summary>条目面板列数：1 个 1 列、2 个 2 列、3–4 个 2 列、5 个以上 3 列。</summary>
+    public int PanelColumns => Children.Count switch
+    {
+        0 => 1,
+        1 => 1,
+        2 => 2,
+        <= 4 => 2,
+        _ => 3
+    };
+
+    public double PanelWidth => PanelColumns * 80 + (PanelColumns - 1) * 8 + 20;
+
     [ObservableProperty]
     private bool _isRunning;
 
     [ObservableProperty]
     private bool _isFailed;
+
+    /// <summary>拖拽排序时作为落点高亮。</summary>
+    [ObservableProperty]
+    private bool _isDropTarget;
 
     [ObservableProperty]
     private string? _statusText;
@@ -119,6 +157,9 @@ public sealed partial class ItemViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasChildren));
+        OnPropertyChanged(nameof(ChildCount));
+        OnPropertyChanged(nameof(PanelColumns));
+        OnPropertyChanged(nameof(PanelWidth));
     }
 
     [RelayCommand]

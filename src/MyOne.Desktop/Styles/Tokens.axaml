@@ -1,0 +1,131 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- ========== 颜色（只深色，固定强调色） ========== -->
+  <Color x:Key="NxWindowColor">#15181E</Color>
+  <Color x:Key="NxSidebarColor">#1A1E26</Color>
+  <Color x:Key="NxCardColor">#1D222B</Color>
+  <Color x:Key="NxTextColor">#E9ECF2</Color>
+  <Color x:Key="NxText2Color">#A0A9BC</Color>
+  <Color x:Key="NxText3Color">#6C7587</Color>
+  <Color x:Key="NxAccentColor">#6C8CFF</Color>
+  <Color x:Key="NxAccent2Color">#8E7BFF</Color>
+  <Color x:Key="NxSuccessColor">#4CC38A</Color>
+  <Color x:Key="NxWarningColor">#E8B04B</Color>
+  <Color x:Key="NxDangerColor">#F0716F</Color>
+  <Color x:Key="NxInfoColor">#59B6D9</Color>
+  <Color x:Key="NxUrlColor">#B78BFA</Color>
+  <Color x:Key="NxCommandColor">#5EC8B0</Color>
+
+  <!-- ========== 画刷 ========== -->
+  <SolidColorBrush x:Key="NxWindow" Color="{StaticResource NxWindowColor}" />
+  <SolidColorBrush x:Key="NxSidebar" Color="{StaticResource NxSidebarColor}" />
+  <SolidColorBrush x:Key="NxCard" Color="{StaticResource NxCardColor}" />
+  <SolidColorBrush x:Key="NxText" Color="{StaticResource NxTextColor}" />
+  <SolidColorBrush x:Key="NxText2" Color="{StaticResource NxText2Color}" />
+  <SolidColorBrush x:Key="NxText3" Color="{StaticResource NxText3Color}" />
+  <SolidColorBrush x:Key="NxAccent" Color="{StaticResource NxAccentColor}" />
+  <SolidColorBrush x:Key="NxAccent2" Color="{StaticResource NxAccent2Color}" />
+  <SolidColorBrush x:Key="NxSuccess" Color="{StaticResource NxSuccessColor}" />
+  <SolidColorBrush x:Key="NxWarning" Color="{StaticResource NxWarningColor}" />
+  <SolidColorBrush x:Key="NxDanger" Color="{StaticResource NxDangerColor}" />
+  <SolidColorBrush x:Key="NxInfo" Color="{StaticResource NxInfoColor}" />
+  <SolidColorBrush x:Key="NxUrl" Color="{StaticResource NxUrlColor}" />
+  <SolidColorBrush x:Key="NxCommand" Color="{StaticResource NxCommandColor}" />
+  <SolidColorBrush x:Key="NxCodeBackground" Color="#0E1116" />
+  <SolidColorBrush x:Key="NxCodeText" Color="#C9D3DE" />
+
+  <SolidColorBrush x:Key="NxStroke" Color="#14FFFFFF" />
+  <SolidColorBrush x:Key="NxStrokeHover" Color="#26FFFFFF" />
+  <SolidColorBrush x:Key="NxHover" Color="#12FFFFFF" />
+  <SolidColorBrush x:Key="NxPressed" Color="#1CFFFFFF" />
+  <SolidColorBrush x:Key="NxSelected" Color="#2A3140" />
+  <SolidColorBrush x:Key="NxNavSelected" Color="#206C8CFF" />
+  <SolidColorBrush x:Key="NxAccentBorder" Color="#6B6C8CFF" />
+
+  <LinearGradientBrush x:Key="NxAccentBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+    <GradientStop Color="{StaticResource NxAccentColor}" Offset="0" />
+    <GradientStop Color="{StaticResource NxAccent2Color}" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="NxTileGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#232833" Offset="0" />
+    <GradientStop Color="#1C2029" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="NxTileHoverGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#2A303D" Offset="0" />
+    <GradientStop Color="#222733" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="NxTileSelectedGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#2A6C8CFF" Offset="0" />
+    <GradientStop Color="#0F6C8CFF" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="NxPanelGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#232833" Offset="0" />
+    <GradientStop Color="#181C24" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="NxChildTileGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#252B36" Offset="0" />
+    <GradientStop Color="#1A1F28" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="NxChildTileHoverGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#2C3340" Offset="0" />
+    <GradientStop Color="#202632" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="NxNavSelectedGradient" StartPoint="0%,0%" EndPoint="100%,0%">
+    <GradientStop Color="#386C8CFF" Offset="0" />
+    <GradientStop Color="#126C8CFF" Offset="1" />
+  </LinearGradientBrush>
+
+  <!-- 窗口底色：极淡的径向光，模拟设计稿的两层光晕 -->
+  <RadialGradientBrush x:Key="NxWindowBackground"
+                       Center="0.26,0"
+                       GradientOrigin="0.26,0"
+                       RadiusX="0.85"
+                       RadiusY="0.75">
+    <GradientStop Color="#1E2333" Offset="0" />
+    <GradientStop Color="#171A22" Offset="0.45" />
+    <GradientStop Color="#14171D" Offset="1" />
+  </RadialGradientBrush>
+
+  <!-- 窗口底色 + 两层极淡径向光（左上偏蓝、右下偏紫） -->
+  <SolidColorBrush x:Key="NxWindowBase" Color="#13161C" />
+
+  <RadialGradientBrush x:Key="NxGlowLeft"
+                       Center="14%,-6%"
+                       GradientOrigin="14%,-6%"
+                       RadiusX="62%"
+                       RadiusY="62%">
+    <GradientStop Color="#333A5C" Offset="0" />
+    <GradientStop Color="#0013161C" Offset="1" />
+  </RadialGradientBrush>
+
+  <RadialGradientBrush x:Key="NxGlowRight"
+                       Center="92%,92%"
+                       GradientOrigin="92%,92%"
+                       RadiusX="55%"
+                       RadiusY="55%">
+    <GradientStop Color="#2A22384F" Offset="0" />
+    <GradientStop Color="#0013161C" Offset="1" />
+  </RadialGradientBrush>
+
+  <!-- ========== 尺寸 ========== -->
+  <x:Double x:Key="NxTileWidth">110</x:Double>
+  <x:Double x:Key="NxTileHeight">96</x:Double>
+  <x:Double x:Key="NxTileGap">12</x:Double>
+  <x:Double x:Key="NxSidebarWidth">216</x:Double>
+  <x:Double x:Key="NxTitleBarHeight">48</x:Double>
+  <x:Double x:Key="NxStatusBarHeight">30</x:Double>
+  <x:Double x:Key="NxContentPadding">32</x:Double>
+
+  <!-- ========== 字体 ========== -->
+  <FontFamily x:Key="NxFontFamily">Microsoft YaHei UI, Segoe UI, PingFang SC, sans-serif</FontFamily>
+  <FontFamily x:Key="NxMonoFontFamily">Cascadia Code, Consolas, Microsoft YaHei UI</FontFamily>
+
+</ResourceDictionary>

@@ -1,10 +1,13 @@
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using MyOne.Core.Models;
 using MyOne.Desktop.Services;
 
 namespace MyOne.Desktop.ViewModels;
 
-public sealed record ActionTypeOption(ActionType Value, string Label);
+public sealed record ActionTypeOption(ActionType Value, string Label, string ShortLabel);
 
 public sealed record UrlModeOption(UrlOpenMode Value, string Label);
 
@@ -17,6 +20,7 @@ public sealed partial class ItemEditorViewModel : ObservableObject
     {
         _model = item.Clone();
         IsNew = isNew;
+        IsTypeExpanded = isNew;
 
         Title = _model.Title;
         TagsText = string.Join(", ", _model.Tags);
@@ -42,6 +46,22 @@ public sealed partial class ItemEditorViewModel : ObservableObject
 
         SelectedUrlMode = UrlModes.FirstOrDefault(mode => mode.Value == action.UrlMode) ?? UrlModes[0];
         SelectedType = Types.FirstOrDefault(type => type.Value == action.Type) ?? Types[0];
+        RefreshPreview();
+    }
+
+    private void RefreshPreview()
+    {
+        PreviewBitmap = IconService.TryLoadCustom(IconPath);
+        OnPropertyChanged(nameof(PreviewIcon));
+        OnPropertyChanged(nameof(HasPreviewIcon));
+    }
+
+    partial void OnIconPathChanged(string value) => RefreshPreview();
+
+    partial void OnBuiltinIconChanged(string value)
+    {
+        OnPropertyChanged(nameof(PreviewIcon));
+        OnPropertyChanged(nameof(HasPreviewIcon));
     }
 
     public const string AutoIconLabel = "(自动)";
@@ -50,16 +70,36 @@ public sealed partial class ItemEditorViewModel : ObservableObject
 
     public string HeaderText => IsNew ? "新建条目" : "编辑条目";
 
+    public string CreatedText => _model.CreatedAt.ToString("yyyy-MM-dd HH:mm");
+
+    public string UpdatedText => _model.UpdatedAt.ToString("yyyy-MM-dd HH:mm");
+
+    [ObservableProperty]
+    private bool _isTypeExpanded;
+
+    public bool ShowTypeGrid => IsNew || IsTypeExpanded;
+
+    public bool ShowTypeSummary => !ShowTypeGrid;
+
+    partial void OnIsTypeExpandedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowTypeGrid));
+        OnPropertyChanged(nameof(ShowTypeSummary));
+    }
+
+    [RelayCommand]
+    private void ToggleType() => IsTypeExpanded = !IsTypeExpanded;
+
     public IReadOnlyList<ActionTypeOption> Types { get; } =
     [
-        new(ActionType.Executable, "运行程序（exe）"),
-        new(ActionType.Script, "运行脚本（bat / ps1 / py）"),
-        new(ActionType.File, "打开文件"),
-        new(ActionType.Folder, "打开文件夹"),
-        new(ActionType.FolderSet, "打开多个文件夹"),
-        new(ActionType.Command, "执行命令"),
-        new(ActionType.CommandSet, "执行命令合集"),
-        new(ActionType.Url, "打开网址")
+        new(ActionType.Executable, "运行程序（exe）", "程序"),
+        new(ActionType.Script, "运行脚本（bat / ps1 / py）", "脚本"),
+        new(ActionType.File, "打开文件", "文件"),
+        new(ActionType.Folder, "打开文件夹", "文件夹"),
+        new(ActionType.FolderSet, "打开多个文件夹", "多文件夹"),
+        new(ActionType.Command, "执行命令", "命令"),
+        new(ActionType.CommandSet, "执行命令合集", "命令集"),
+        new(ActionType.Url, "打开网址", "网址")
     ];
 
     public IReadOnlyList<UrlModeOption> UrlModes { get; } =
@@ -72,6 +112,28 @@ public sealed partial class ItemEditorViewModel : ObservableObject
     public IReadOnlyList<string> IconOptions { get; } = [AutoIconLabel, .. BuiltinIcons.Names];
 
     public IReadOnlyList<string> EncodingOptions { get; } = ["auto", "utf-8", "gbk"];
+
+    private Bitmap? _previewBitmap;
+
+    public Bitmap? PreviewBitmap
+    {
+        get => _previewBitmap;
+        private set
+        {
+            if (SetProperty(ref _previewBitmap, value))
+            {
+                OnPropertyChanged(nameof(HasPreviewBitmap));
+                OnPropertyChanged(nameof(HasPreviewIcon));
+            }
+        }
+    }
+
+    public bool HasPreviewBitmap => _previewBitmap is not null;
+
+    public Geometry? PreviewIcon =>
+        BuiltinIcons.Get(BuiltinIcon == AutoIconLabel ? BuiltinIcons.ForAction(CurrentType) : BuiltinIcon);
+
+    public bool HasPreviewIcon => !HasPreviewBitmap && PreviewIcon is not null;
 
     [ObservableProperty]
     private string _title = string.Empty;
@@ -202,6 +264,14 @@ public sealed partial class ItemEditorViewModel : ObservableObject
                  })
         {
             OnPropertyChanged(property);
+        }
+
+        OnPropertyChanged(nameof(PreviewIcon));
+        OnPropertyChanged(nameof(HasPreviewIcon));
+
+        if (!IsNew && IsTypeExpanded)
+        {
+            IsTypeExpanded = false;
         }
     }
 

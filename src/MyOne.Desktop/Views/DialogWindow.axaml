@@ -7,16 +7,51 @@
         SizeToContent="Height"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource AppSurface}">
-  <StackPanel Margin="24" Spacing="16">
-    <TextBlock x:Name="MessageText"
-               FontSize="14"
-               TextWrapping="Wrap"
-               Foreground="{DynamicResource AppText}" />
-    <TextBox x:Name="InputBox" IsVisible="False" />
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button x:Name="CancelButton" Content="取消" Click="OnCancel" Classes="secondary" />
-      <Button x:Name="AcceptButton" Content="确定" Click="OnAccept" Classes="primary" />
-    </StackPanel>
-  </StackPanel>
+        SystemDecorations="None"
+        Background="{DynamicResource NxWindowBase}"
+        KeyDown="OnKeyDown">
+  <Border BorderBrush="{DynamicResource NxStrokeHover}" BorderThickness="1">
+    <Grid RowDefinitions="46,Auto">
+
+      <!-- 标题栏 -->
+      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+        <TextBlock x:Name="TitleText"
+                   FontSize="13.5"
+                   FontWeight="SemiBold"
+                   Margin="18,0,0,0"
+                   VerticalAlignment="Center" />
+        <Border Grid.Column="1"
+                Background="Transparent"
+                PointerPressed="OnTitleBarPointerPressed" />
+        <Button Grid.Column="2"
+                Classes="windowctl close"
+                Click="OnCancel"
+                Margin="0,0,8,0"
+                ToolTip.Tip="关闭">
+          <Path Data="M7 7l10 10 M17 7L7 17" />
+        </Button>
+      </Grid>
+
+      <!-- 内容 -->
+      <StackPanel Grid.Row="1" Margin="18,2,18,18" Spacing="14">
+        <TextBlock x:Name="MessageText"
+                   FontSize="13"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource NxText}" />
+        <TextBox x:Name="InputBox"
+                 Classes="field"
+                 IsVisible="False" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+          <Button x:Name="CancelButton"
+                  Classes="plain"
+                  Content="取消"
+                  Click="OnCancel" />
+          <Button x:Name="AcceptButton"
+                  Classes="tool-primary"
+                  Content="确定"
+                  Click="OnAccept" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+  </Border>
 </Window>

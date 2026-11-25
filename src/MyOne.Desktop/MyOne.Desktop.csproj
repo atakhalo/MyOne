@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <AssemblyName>MyOne</AssemblyName>
     <RootNamespace>MyOne.Desktop</RootNamespace>
     <Version>0.1.0</Version>
@@ -11,6 +11,8 @@
     <LangVersion>latest</LangVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <!-- 优先 8.0 运行时；机器上没有 8.0 时允许升到更高的主版本（9/10）。 -->
+    <RollForward>Major</RollForward>
   </PropertyGroup>
 
   <ItemGroup>

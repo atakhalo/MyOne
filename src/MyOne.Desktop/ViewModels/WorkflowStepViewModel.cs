@@ -1,7 +1,9 @@
 using System.Text;
+using Avalonia.Media;
 using MyOne.Core;
 using MyOne.Core.Models;
 using MyOne.Core.Storage;
+using MyOne.Desktop.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -30,7 +32,11 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
 
     public string Id => Model.Id;
 
-    public string IndexText => (_index + 1).ToString();
+    /// <summary>序号只统计非说明步骤；说明块不占序号。</summary>
+    public string IndexText => _workflow.Model.Steps
+        .Take(_index + 1)
+        .Count(step => step.Type != StepType.Note)
+        .ToString();
 
     public string Title => string.IsNullOrWhiteSpace(Model.Title)
         ? Model.Type switch
@@ -66,6 +72,38 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
         get => Model.Status == StepStatus.Done;
         set => SetStatus(value ? StepStatus.Done : StepStatus.Pending);
     }
+
+    /// <summary>当前步骤（第一个待执行），由 WorkflowViewModel 统一刷新。</summary>
+    [ObservableProperty]
+    private bool _isCurrent;
+
+    public bool IsDone => Model.Status == StepStatus.Done;
+
+    public bool IsFailed => Model.Status == StepStatus.Failed;
+
+    public bool IsNote => Model.Type == StepType.Note;
+
+    public bool IsEmbed => IsEditable && !IsNote;
+
+    public string StatusGlyph => IsDone ? "✓" : IsFailed ? "✕" : IndexText;
+
+    public bool IsLast => _index == _workflow.Model.Steps.Count - 1;
+
+    public bool ShowRail => !IsNote && !IsLast;
+
+    public string RunLabel => IsDone ? "重跑" : "运行";
+
+    public string CompleteLabel => IsDone ? "撤销" : "标记完成";
+
+    public Geometry? StepIcon => BuiltinIcons.Get(Model.Type switch
+    {
+        StepType.Item => "play",
+        StepType.Note => "note",
+        StepType.Script => "terminal",
+        StepType.ScriptFile => "file",
+        StepType.TextFile => "file",
+        _ => "grid"
+    });
 
     [ObservableProperty]
     private string _output = string.Empty;
@@ -222,6 +260,17 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
         OnPropertyChanged(nameof(IsFileBacked));
         OnPropertyChanged(nameof(BodyText));
         OnPropertyChanged(nameof(HasBody));
+        OnPropertyChanged(nameof(IsDone));
+        OnPropertyChanged(nameof(IsFailed));
+        OnPropertyChanged(nameof(IsNote));
+        OnPropertyChanged(nameof(IsEmbed));
+        OnPropertyChanged(nameof(StatusGlyph));
+        OnPropertyChanged(nameof(RunLabel));
+        OnPropertyChanged(nameof(CompleteLabel));
+        OnPropertyChanged(nameof(StepIcon));
+        OnPropertyChanged(nameof(IsLast));
+        OnPropertyChanged(nameof(ShowRail));
+        OnPropertyChanged(nameof(IndexText));
     }
 
     partial void OnOutputChanged(string value)
@@ -232,6 +281,12 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
 
     [RelayCommand]
     private Task RunAsync() => _owner.RunStepAsync(this);
+
+    [RelayCommand]
+    private void ToggleComplete() => SetStatus(IsDone ? StepStatus.Pending : StepStatus.Done);
+
+    [RelayCommand]
+    private void ReloadEditor() => LoadEditor();
 
     [RelayCommand]
     private void ToggleExpand() => IsExpanded = !IsExpanded;

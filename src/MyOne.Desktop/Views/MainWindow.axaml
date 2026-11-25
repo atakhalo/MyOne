@@ -3,33 +3,41 @@
         x:Class="MyOne.Desktop.Views.MainWindow"
         Title="MyOne"
         Icon="/Assets/myone.ico"
-        Width="1280"
-        Height="820"
+        Width="1200"
+        Height="900"
         MinWidth="900"
         MinHeight="600"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
         SystemDecorations="None"
-        Background="{DynamicResource AppBackground}"
+        Classes="shell"
+        Background="{DynamicResource NxWindowBase}"
         KeyDown="OnKeyDown"
         Closing="OnClosing">
-  <Grid RowDefinitions="52,*">
-    <!-- 自绘标题栏 -->
-    <Grid Grid.Row="0" Background="{DynamicResource AppTitleBar}" ColumnDefinitions="Auto,*,Auto">
+  <Grid RowDefinitions="48,*,30">
+    <Border Grid.RowSpan="3"
+            Background="{DynamicResource NxGlowLeft}"
+            IsHitTestVisible="False" />
+    <Border Grid.RowSpan="3"
+            Background="{DynamicResource NxGlowRight}"
+            IsHitTestVisible="False" />
+
+    <!-- ==================== 标题栏 ==================== -->
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
       <StackPanel Grid.Column="0"
                   Orientation="Horizontal"
-                  Spacing="10"
-                  Margin="18,0,0,0"
+                  Spacing="8"
+                  Margin="16,0,0,0"
                   VerticalAlignment="Center">
-        <Border Width="26" Height="26" CornerRadius="8" Background="{DynamicResource AppAccent}">
+        <Border Width="24" Height="24" CornerRadius="7" Background="{DynamicResource NxAccentBrush}">
           <TextBlock Text="M"
                      Foreground="White"
+                     FontSize="12"
                      FontWeight="Bold"
-                     FontSize="13"
                      HorizontalAlignment="Center"
                      VerticalAlignment="Center" />
         </Border>
-        <TextBlock Text="MyOne" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Text="MyOne" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
       </StackPanel>
 
       <Border Grid.Column="1"
@@ -39,452 +47,488 @@
 
       <StackPanel Grid.Column="2"
                   Orientation="Horizontal"
-                  Spacing="4"
-                  Margin="0,0,12,0"
+                  Spacing="2"
+                  Margin="0,0,10,0"
                   VerticalAlignment="Center">
-        <Button Classes="window" Click="OnMinimize" ToolTip.Tip="最小化">
-          <Path Data="M6 12h12" />
+        <Button Classes="windowctl" Click="OnMinimize" ToolTip.Tip="最小化">
+          <Border Classes="min-line"
+                  Width="10"
+                  Height="1.5"
+                  CornerRadius="0.75"
+                  Background="{DynamicResource NxText2}" />
         </Button>
-        <Button Classes="window" Click="OnToggleMaximize" ToolTip.Tip="最大化 / 还原">
+        <Button Classes="windowctl"
+                AutomationProperties.AutomationId="window.maximize"
+                Click="OnToggleMaximize"
+                ToolTip.Tip="最大化 / 还原">
           <Panel>
             <Path x:Name="MaximizeGlyph" Data="M6 6h12v12H6z" />
-            <Path x:Name="RestoreGlyph" Data="M8 8h10v10H8z M5 5h11v3 M5 5v11h3" IsVisible="False" />
+            <Path x:Name="RestoreGlyph"
+                  Data="M8 8h10v10H8z M5 5h11v3 M5 5v11h3"
+                  IsVisible="False" />
           </Panel>
         </Button>
-        <Button Classes="window close" Click="OnClose" ToolTip.Tip="收起到托盘">
+        <Button Classes="windowctl close" Click="OnClose" ToolTip.Tip="收起到托盘">
           <Path Data="M7 7l10 10 M17 7L7 17" />
         </Button>
       </StackPanel>
     </Grid>
 
-    <!-- 主体 -->
-    <Grid Grid.Row="1" ColumnDefinitions="232,*">
-      <!-- 侧栏 -->
-      <Border Grid.Column="0"
-              Background="{DynamicResource AppSidebar}"
-              BorderBrush="{DynamicResource AppBorder}"
-              BorderThickness="0,1,1,0">
-        <Grid RowDefinitions="Auto,*,Auto,*,Auto" Margin="16,18,16,16">
-          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="4,0,2,10">
-            <TextBlock Text="条目组" Classes="tertiary" VerticalAlignment="Center" />
-            <Button Grid.Column="1"
-                    Classes="icon"
-                    Width="28"
-                    Height="28"
-                    AutomationProperties.AutomationId="main.newGroup"
-                    Command="{Binding NewGroupCommand}"
-                    ToolTip.Tip="新建条目组">
-              <Path Data="M12 5v14 M5 12h14"
-                    Stroke="{DynamicResource AppTextSecondary}"
-                    StrokeThickness="1.8"
-                    Width="13"
-                    Height="13"
-                    Stretch="Uniform" />
-            </Button>
-          </Grid>
+    <!-- ==================== 主体 ==================== -->
+    <Grid Grid.Row="1" ColumnDefinitions="216,*">
 
-          <ScrollViewer Grid.Row="1">
-            <ListBox Classes="nav"
-                     AutomationProperties.AutomationId="main.groups"
-                     ItemsSource="{Binding Groups}"
-                     SelectedItem="{Binding SelectedGroup}">
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <Grid ColumnDefinitions="Auto,*,Auto" HorizontalAlignment="Stretch">
-                    <Path Grid.Column="0"
-                          Data="{Binding IconGeometry}"
-                          Stroke="{DynamicResource AppTextSecondary}"
-                          StrokeThickness="1.5"
-                          Width="17"
-                          Height="17"
-                          Stretch="Uniform"
-                          VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1"
-                               Classes="group-name"
-                               Text="{Binding Name}"
-                               Margin="9,0,8,0"
-                               VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Column="2"
-                               Text="{Binding CountText}"
-                               Classes="tertiary"
-                               VerticalAlignment="Center" />
-                  </Grid>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-          </ScrollViewer>
+      <!-- 侧栏：条目组 + 流程共用一个滚动区 -->
+      <Border Grid.Column="0" Classes="sidebar" Padding="10,8,10,8">
+        <Grid RowDefinitions="*,Auto">
+          <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="0">
 
-          <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="4,18,2,10">
-            <TextBlock Text="流程" Classes="tertiary" VerticalAlignment="Center" />
-            <Button Grid.Column="1"
-                    Classes="icon"
-                    Width="28"
-                    Height="28"
-                    Command="{Binding NewWorkflowCommand}"
-                    ToolTip.Tip="新建流程">
-              <Path Data="M12 5v14 M5 12h14"
-                    Stroke="{DynamicResource AppTextSecondary}"
-                    StrokeThickness="1.8"
-                    Width="13"
-                    Height="13"
-                    Stretch="Uniform" />
-            </Button>
-          </Grid>
+              <Grid ColumnDefinitions="*,Auto" Margin="8,4,4,6">
+                <TextBlock Text="条目组" Classes="section-title" VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Classes="add"
+                        AutomationProperties.AutomationId="main.newGroup"
+                        Command="{Binding NewGroupCommand}"
+                        ToolTip.Tip="新建条目组">
+                  <Path Data="M12 5v14 M5 12h14" />
+                </Button>
+              </Grid>
 
-          <ScrollViewer Grid.Row="3">
-            <ListBox Classes="nav"
-                     ItemsSource="{Binding Workflows}"
-                     SelectedItem="{Binding SelectedWorkflow}">
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <Grid ColumnDefinitions="Auto,*,Auto" HorizontalAlignment="Stretch">
-                    <Path Grid.Column="0"
-                          Data="M4 4h16v6H4z M4 14h16v6H4z"
-                          Stroke="{DynamicResource AppTextSecondary}"
-                          StrokeThickness="1.4"
-                          Width="15"
-                          Height="15"
-                          Stretch="Uniform"
-                          VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1"
-                               Classes="group-name"
-                               Text="{Binding Name}"
-                               Margin="9,0,8,0"
-                               VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Column="2"
-                               Text="{Binding ProgressText}"
-                               Classes="tertiary"
-                               VerticalAlignment="Center" />
-                  </Grid>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-          </ScrollViewer>
+              <ListBox Classes="sidenav"
+                       ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                       AutomationProperties.AutomationId="main.groups"
+                       ItemsSource="{Binding Groups}"
+                       SelectedItem="{Binding SelectedGroup}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="16,*,Auto">
+                      <Path Grid.Column="0"
+                            Classes="nav-icon"
+                            Data="{Binding IconGeometry}"
+                            VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1"
+                                 Classes="nav-name"
+                                 Text="{Binding Name}"
+                                 Margin="9,0,8,0" />
+                      <Border Grid.Column="2" Classes="nav-count-badge">
+                        <TextBlock Classes="nav-badge-text" Text="{Binding CountText}" />
+                      </Border>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
 
-          <StackPanel Grid.Row="4" Spacing="8">
-            <StackPanel Spacing="2">
-              <Button Classes="ghost"
-                      HorizontalAlignment="Stretch"
-                      HorizontalContentAlignment="Left"
-                      AutomationProperties.AutomationId="nav.settings"
-                      Command="{Binding OpenSettingsCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Path Data="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.4 2.1a7 7 0 0 0-1.7 1l-2.3-1-2 3.4L5.1 11a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.4 2.1h5l.4-2.1a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5c.1-.3.1-.7.1-1z"
-                        Stroke="{DynamicResource AppTextSecondary}"
-                        StrokeThickness="1.5"
-                        Width="16"
-                        Height="16"
-                        Stretch="Uniform" />
-                  <TextBlock Text="设置" />
-                </StackPanel>
-              </Button>
-              <Button Classes="ghost"
-                      HorizontalAlignment="Stretch"
-                      HorizontalContentAlignment="Left"
-                      AutomationProperties.AutomationId="nav.dataFolder"
-                      Command="{Binding OpenDataFolderCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Path Data="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
-                        Stroke="{DynamicResource AppTextSecondary}"
-                        StrokeThickness="1.5"
-                        Width="16"
-                        Height="16"
-                        Stretch="Uniform" />
-                  <TextBlock Text="数据目录" />
-                </StackPanel>
-              </Button>
+              <Grid ColumnDefinitions="*,Auto" Margin="8,16,4,6">
+                <TextBlock Text="流程" Classes="section-title" VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Classes="add"
+                        AutomationProperties.AutomationId="main.newWorkflow"
+                        Command="{Binding NewWorkflowCommand}"
+                        ToolTip.Tip="新建流程">
+                  <Path Data="M12 5v14 M5 12h14" />
+                </Button>
+              </Grid>
+
+              <ListBox Classes="sidenav"
+                       ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                       AutomationProperties.AutomationId="main.workflows"
+                       ItemsSource="{Binding Workflows}"
+                       SelectedItem="{Binding SelectedWorkflow}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="16,*,Auto">
+                      <Path Grid.Column="0"
+                            Classes="nav-icon"
+                            Data="M4 4h16v6H4z M4 14h16v6H4z"
+                            VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1"
+                                 Classes="nav-name"
+                                 Text="{Binding Name}"
+                                 Margin="9,0,8,0" />
+                      <Border Grid.Column="2" Classes="nav-count-badge">
+                        <TextBlock Classes="nav-badge-text" Text="{Binding ProgressText}" />
+                      </Border>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
             </StackPanel>
+          </ScrollViewer>
 
-            <Border Classes="stat-card">
-              <StackPanel Spacing="5">
-                <StackPanel Orientation="Horizontal" Spacing="7">
-                  <Ellipse Width="7"
-                           Height="7"
-                           Fill="{DynamicResource AppAccent}"
+          <StackPanel Grid.Row="1" Spacing="1">
+            <Button Classes="navfoot"
+                    AutomationProperties.AutomationId="nav.settings"
+                    Command="{Binding OpenSettingsCommand}">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Path Data="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.4 2.1a7 7 0 0 0-1.7 1l-2.3-1-2 3.4L5.1 11a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.4 2.1h5l.4-2.1a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5c.1-.3.1-.7.1-1z"
+                      VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1"
+                           Text="设置"
+                           FontSize="12"
+                           Foreground="{DynamicResource NxText2}"
+                           Margin="9,0,0,0"
                            VerticalAlignment="Center" />
-                  <TextBlock Text="已就绪" FontSize="12.5" FontWeight="SemiBold" />
-                </StackPanel>
-                <TextBlock Text="{Binding HotKeyHint}"
-                           Classes="tertiary"
-                           FontSize="11.5"
-                           TextTrimming="CharacterEllipsis" />
-              </StackPanel>
-            </Border>
+                <TextBlock Grid.Column="2" Text="Ctrl ," Classes="hint" VerticalAlignment="Center" />
+              </Grid>
+            </Button>
+            <Button Classes="navfoot"
+                    AutomationProperties.AutomationId="nav.dataFolder"
+                    Command="{Binding OpenDataFolderCommand}">
+              <Grid ColumnDefinitions="Auto,*">
+                <Path Data="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+                      VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1"
+                           Text="数据目录"
+                           FontSize="12"
+                           Foreground="{DynamicResource NxText2}"
+                           Margin="9,0,0,0"
+                           VerticalAlignment="Center" />
+              </Grid>
+            </Button>
+            <TextBlock Text="{Binding HotKeyHint}" Classes="hint" Margin="9,8,0,2" />
           </StackPanel>
         </Grid>
       </Border>
 
       <!-- 内容区 -->
-      <Grid Grid.Column="1" RowDefinitions="*,Auto,Auto">
-        <Grid Grid.Row="0">
-          <Grid IsVisible="{Binding IsGroupView}" RowDefinitions="Auto,*">
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="44,36,44,18">
-          <StackPanel Spacing="4">
-            <TextBlock Text="{Binding HeaderTitle}" Classes="h1" />
-            <TextBlock Text="{Binding HeaderSubtitle}" Classes="muted" />
-          </StackPanel>
+      <Grid Grid.Column="1">
 
-          <StackPanel Grid.Column="1"
-                      Orientation="Horizontal"
-                      Spacing="10"
-                      VerticalAlignment="Center">
+        <!-- 条目组视图 -->
+        <Grid Grid.Row="0" IsVisible="{Binding IsGroupView}" RowDefinitions="62,*">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="32,0,32,0">
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="{Binding HeaderTitle}" Classes="page-title" />
+              <TextBlock Text="{Binding HeaderSubtitle}" Classes="page-sub" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center">
+              <Button Classes="tool"
+                      Command="{Binding RenameGroupCommand}"
+                      ToolTip.Tip="重命名当前组">
+                <Path Data="M4 20h4L20 8l-4-4L4 16z M14 6l4 4" />
+              </Button>
+              <Button Classes="tool"
+                      Command="{Binding DeleteGroupCommand}"
+                      ToolTip.Tip="删除当前组">
+                <Path Data="M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14" />
+              </Button>
+              <Button Classes="tool-primary"
+                      AutomationProperties.AutomationId="main.newItem"
+                      Command="{Binding NewItemCommand}"
+                      Margin="4,0,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Path Data="M12 5v14 M5 12h14" />
+                  <TextBlock Text="新建条目" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+
+          <ScrollViewer Grid.Row="1"
+                        Padding="32,8,32,0"
+                        VerticalScrollBarVisibility="Auto">
             <Grid>
-              <TextBox Classes="search"
-                       Width="240"
-                       AutomationProperties.AutomationId="main.search"
-                       Text="{Binding SearchText}"
-                       Watermark="搜索条目" />
-              <Path Data="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M16 16l4 4"
-                    Stroke="{DynamicResource AppTextTertiary}"
-                    StrokeThickness="1.5"
-                    Width="14"
-                    Height="14"
-                    Stretch="Uniform"
-                    HorizontalAlignment="Left"
-                    Margin="13,0,0,0"
-                    VerticalAlignment="Center"
-                    IsHitTestVisible="False" />
-            </Grid>
-            <Button Classes="primary"
-                    AutomationProperties.AutomationId="main.newItem"
-                    Command="{Binding NewItemCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="7">
-                <Path Data="M12 5v14 M5 12h14"
-                      Stroke="{DynamicResource AppAccentText}"
-                      StrokeThickness="1.8"
-                      Width="11"
-                      Height="11"
-                      Stretch="Uniform" />
-                <TextBlock Text="新建条目" />
-              </StackPanel>
-            </Button>
-            <Button Classes="icon"
-                    Command="{Binding RenameGroupCommand}"
-                    ToolTip.Tip="重命名当前组">
-              <Path Data="M4 20h4L20 8l-4-4L4 16z M14 6l4 4"
-                    Stroke="{DynamicResource AppTextSecondary}"
-                    StrokeThickness="1.6"
-                    Width="15"
-                    Height="15"
-                    Stretch="Uniform" />
-            </Button>
-            <Button Classes="icon"
-                    Command="{Binding DeleteGroupCommand}"
-                    ToolTip.Tip="删除当前组">
-              <Path Data="M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14"
-                    Stroke="{DynamicResource AppTextSecondary}"
-                    StrokeThickness="1.6"
-                    Width="15"
-                    Height="15"
-                    Stretch="Uniform" />
-            </Button>
-          </StackPanel>
-        </Grid>
+              <ItemsControl ItemsSource="{Binding Items}"
+                            IsVisible="{Binding !IsEmpty}"
+                            Margin="0,0,0,40"
+                            ClipToBounds="False">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Classes="tile"
+                            Margin="0,0,12,12"
+                            AutomationProperties.AutomationId="{Binding Id}"
+                            AutomationProperties.Name="{Binding Title}"
+                            Focusable="True"
+                            ToolTip.Tip="{Binding TypeLabel}"
+                            DragDrop.AllowDrop="True"
+                            PointerPressed="OnCardPointerPressed"
+                            PointerMoved="OnCardPointerMoved"
+                            DragDrop.DragOver="OnCardDragOver"
+                            DragDrop.Drop="OnCardDrop"
+                            Tapped="OnCardTapped"
+                            KeyDown="OnCardKeyDown">
+                      <Border.ContextMenu>
+                        <ContextMenu>
+                          <MenuItem Header="执行" Command="{Binding RunCommand}" />
+                          <MenuItem Header="编辑" Command="{Binding EditCommand}" />
+                          <MenuItem Header="添加子条目" Command="{Binding AddChildCommand}" />
+                          <Separator />
+                          <MenuItem Header="上移" Command="{Binding MoveUpCommand}" />
+                          <MenuItem Header="下移" Command="{Binding MoveDownCommand}" />
+                          <Separator />
+                          <MenuItem Header="删除" Command="{Binding DeleteCommand}" />
+                        </ContextMenu>
+                      </Border.ContextMenu>
 
-        <Border Grid.Row="1" Classes="panel" Margin="44,0,44,24">
-          <Grid>
-            <ScrollViewer>
-            <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding !IsEmpty}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <WrapPanel Orientation="Horizontal" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Border Classes="card"
-                          AutomationProperties.AutomationId="{Binding Id}"
-                          AutomationProperties.Name="{Binding Title}"
-                          Margin="0,0,16,16"
-                          Focusable="True"
-                          ToolTip.Tip="{Binding TypeLabel}"
-                          DragDrop.AllowDrop="True"
-                          PointerPressed="OnCardPointerPressed"
-                          PointerMoved="OnCardPointerMoved"
-                          DragDrop.DragOver="OnCardDragOver"
-                          DragDrop.Drop="OnCardDrop"
-                          Tapped="OnCardTapped"
-                          KeyDown="OnCardKeyDown">
-                    <Border.ContextMenu>
-                      <ContextMenu>
-                        <MenuItem Header="执行" Command="{Binding RunCommand}" />
-                        <MenuItem Header="编辑" Command="{Binding EditCommand}" />
-                        <MenuItem Header="添加子条目" Command="{Binding AddChildCommand}" />
-                        <Separator />
-                        <MenuItem Header="上移" Command="{Binding MoveUpCommand}" />
-                        <MenuItem Header="下移" Command="{Binding MoveDownCommand}" />
-                        <Separator />
-                        <MenuItem Header="删除" Command="{Binding DeleteCommand}" />
-                      </ContextMenu>
-                    </Border.ContextMenu>
+                      <Grid>
+                        <Border Classes="tile-bg" />
+                        <Border Width="2.5"
+                                Height="40"
+                                CornerRadius="1.5"
+                                Background="{DynamicResource NxAccent}"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Margin="-5,0,0,0"
+                                IsVisible="{Binding IsDropTarget}"
+                                IsHitTestVisible="False" />
+                        <StackPanel VerticalAlignment="Center"
+                                    HorizontalAlignment="Center"
+                                    Spacing="7"
+                                    Margin="6,0,6,0">
+                          <Border Classes="tile-icon" Background="{Binding TypeBrushSoft}">
+                            <Panel>
+                              <Path Classes="tile-glyph"
+                                    Data="{Binding IconGeometry}"
+                                    IsVisible="{Binding !HasIconBitmap}"
+                                    Stroke="{Binding TypeBrush}" />
+                              <Image Source="{Binding IconBitmap}"
+                                     IsVisible="{Binding HasIconBitmap}"
+                                     Width="22"
+                                     Height="22" />
+                            </Panel>
+                          </Border>
+                          <TextBlock Classes="tile-title" Text="{Binding Title}" MaxWidth="96" />
+                        </StackPanel>
 
-                    <Grid RowDefinitions="*,24">
-                      <StackPanel Grid.Row="0"
-                                  VerticalAlignment="Center"
-                                  HorizontalAlignment="Center"
-                                  Spacing="12">
-                        <Panel Width="52" Height="52" HorizontalAlignment="Center">
-                          <Path Classes="icon"
-                                Data="{Binding IconGeometry}"
-                                IsVisible="{Binding !HasIconBitmap}"
-                                Width="44"
-                                Height="44"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center" />
-                          <Image Source="{Binding IconBitmap}"
-                                 Width="48"
-                                 Height="48"
-                                 IsVisible="{Binding HasIconBitmap}" />
-                        </Panel>
-                        <TextBlock Text="{Binding Title}"
-                                   HorizontalAlignment="Center"
-                                   TextAlignment="Center"
-                                   TextWrapping="Wrap"
-                                   MaxLines="2"
-                                   FontSize="14"
-                                   FontWeight="Medium" />
-                      </StackPanel>
-
-                      <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Caption}"
-                                   Classes="tertiary"
-                                   FontSize="10.5"
-                                   VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" />
-                        <Button Grid.Column="1"
-                                Classes="card-toggle"
+                        <Button Classes="sub-badge"
+                                AutomationProperties.AutomationId="{Binding Id, StringFormat='children.{0}'}"
                                 IsVisible="{Binding HasChildren}"
                                 ToolTip.Tip="子条目">
                           <Button.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedRight">
-                              <StackPanel Spacing="2" MinWidth="200" MaxWidth="280">
-                                <TextBlock Text="子条目" Classes="tertiary" Margin="10,6,10,4" />
-                                <ItemsControl ItemsSource="{Binding Children}">
-                                  <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                      <Button Classes="ghost"
-                                              HorizontalAlignment="Stretch"
-                                              HorizontalContentAlignment="Left"
-                                              Command="{Binding RunCommand}">
-                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                      </Button>
-                                    </DataTemplate>
-                                  </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                            <Flyout Placement="BottomEdgeAlignedLeft"
+                                    HorizontalOffset="-85"
+                                    VerticalOffset="13"
+                                    FlyoutPresenterClasses="entry-panel">
+                              <StackPanel Width="{Binding PanelWidth}" Spacing="0">
+                                <Path Data="M0 7 L7 0 L14 7"
+                                      Fill="#2A303D"
+                                      Stroke="#40FFFFFF"
+                                      StrokeThickness="1.2"
+                                      Margin="48,-6,0,0"
+                                      HorizontalAlignment="Left" />
+                                <Border Padding="10,6,10,10">
+                                  <StackPanel Spacing="8">
+                                    <TextBlock Text="{Binding Note}"
+                                               Classes="panel-note"
+                                               IsVisible="{Binding HasNote}" />
+                                    <ScrollViewer MaxHeight="216"
+                                                  VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled">
+                                      <ItemsControl ItemsSource="{Binding Children}">
+                                        <ItemsControl.ItemsPanel>
+                                          <ItemsPanelTemplate>
+                                            <UniformGrid Columns="{Binding PanelColumns}" />
+                                          </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                          <DataTemplate>
+                                            <Button Classes="child-tile"
+                                                    Command="{Binding RunCommand}"
+                                                    ToolTip.Tip="{Binding TypeLabel}">
+                                              <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                                <Border Classes="child-icon" Background="{Binding TypeBrushSoft}">
+                                                  <Panel>
+                                                    <Path Classes="child-glyph"
+                                                          Data="{Binding IconGeometry}"
+                                                          IsVisible="{Binding !HasIconBitmap}"
+                                                          Stroke="{Binding TypeBrush}" />
+                                                    <Image Source="{Binding IconBitmap}"
+                                                           IsVisible="{Binding HasIconBitmap}"
+                                                           Width="17"
+                                                           Height="17" />
+                                                  </Panel>
+                                                </Border>
+                                                <TextBlock Classes="child-name" Text="{Binding Title}" />
+                                              </StackPanel>
+                                            </Button>
+                                          </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                      </ItemsControl>
+                                    </ScrollViewer>
+                                  </StackPanel>
+                                </Border>
                               </StackPanel>
                             </Flyout>
                           </Button.Flyout>
-                          <Path Data="M6 9l6 6 6-6"
-                                Stroke="{DynamicResource AppTextSecondary}"
-                                StrokeThickness="1.9"
-                                Width="12"
-                                Height="12"
-                                Stretch="Uniform" />
+                          <Path Data="M6 9l6 6 6-6" />
                         </Button>
                       </Grid>
-                    </Grid>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            </ScrollViewer>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
 
-            <StackPanel IsVisible="{Binding IsEmpty}"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Spacing="14"
-                        Margin="0,40,0,0">
-              <Path Data="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"
-                    Stroke="{DynamicResource AppTextTertiary}"
-                    StrokeThickness="1.2"
-                    Width="44"
-                    Height="44"
-                    Stretch="Uniform"
-                    HorizontalAlignment="Center" />
-              <TextBlock Text="这里还没有条目" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
-              <TextBlock Text="把常用的程序、脚本、文件夹或网址放进来"
-                         Classes="muted"
-                         HorizontalAlignment="Center" />
-              <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,6,0,0">
-                <Button Classes="secondary" Content="新建条目组" Command="{Binding NewGroupCommand}" />
-                <Button Classes="primary" Content="新建条目" Command="{Binding NewItemCommand}" />
-              </StackPanel>
-            </StackPanel>
-          </Grid>
-        </Border>
-          </Grid>
-
-          <Grid IsVisible="{Binding IsWorkflowView}" RowDefinitions="Auto,*">
-            <Grid ColumnDefinitions="*,Auto" Margin="44,36,44,18">
-              <StackPanel Spacing="4">
-                <TextBlock Text="{Binding SelectedWorkflow.Name}" Classes="h1" />
-                <TextBlock Text="{Binding SelectedWorkflow.Description}" Classes="muted" />
-              </StackPanel>
-              <StackPanel Grid.Column="1"
-                          Orientation="Horizontal"
+              <StackPanel IsVisible="{Binding IsEmpty}"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
                           Spacing="10"
-                          VerticalAlignment="Center">
-                <TextBlock Text="{Binding SelectedWorkflow.ProgressText}"
-                           Classes="tertiary"
-                           VerticalAlignment="Center" />
-                <Button Classes="secondary" Content="重置全部" Command="{Binding ResetWorkflowCommand}" />
-                <Button Classes="primary" Command="{Binding AddStepCommand}">
-                  <StackPanel Orientation="Horizontal" Spacing="7">
-                    <Path Data="M12 5v14 M5 12h14"
-                          Stroke="{DynamicResource AppAccentText}"
-                          StrokeThickness="1.8"
-                          Width="11"
-                          Height="11"
-                          Stretch="Uniform" />
-                    <TextBlock Text="添加步骤" />
-                  </StackPanel>
+                          Margin="0,80,0,0">
+                <Path Data="M6 2h12a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4z"
+                      Stroke="#2EFFFFFF"
+                      StrokeThickness="1.5"
+                      StrokeDashArray="4,3"
+                      Width="52"
+                      Height="52"
+                      Stretch="Uniform"
+                      HorizontalAlignment="Center" />
+                <TextBlock Text="这里还没有条目"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"
+                           Margin="0,4,0,0" />
+                <TextBlock Text="把常用的程序、脚本、文件夹或网址放进来"
+                           FontSize="12"
+                           Foreground="{DynamicResource NxText3}"
+                           HorizontalAlignment="Center" />
+                <Button Classes="tool-primary"
+                        Command="{Binding NewItemCommand}"
+                        HorizontalAlignment="Center"
+                        Margin="0,8,0,0">
+                  <TextBlock Text="新建条目" />
                 </Button>
               </StackPanel>
             </Grid>
+          </ScrollViewer>
+        </Grid>
 
-            <Border Grid.Row="1" Classes="panel" Margin="44,0,44,24">
-              <Grid>
-                <ScrollViewer>
-                  <ItemsControl ItemsSource="{Binding SelectedWorkflow.Steps}"
-                                IsVisible="{Binding SelectedWorkflow.HasSteps}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <Border Classes="step-card" Margin="0,0,0,10">
-                          <Grid ColumnDefinitions="36,*,Auto" RowDefinitions="Auto,Auto,Auto">
-                            <Border Grid.Column="0"
-                                    Width="28"
-                                    Height="28"
-                                    CornerRadius="14"
-                                    Background="{DynamicResource AppSurfaceHover}"
-                                    VerticalAlignment="Top">
-                              <TextBlock Text="{Binding IndexText}"
-                                         HorizontalAlignment="Center"
-                                         VerticalAlignment="Center"
-                                         FontSize="12" />
+        <!-- 流程视图：序号轨道 + 步骤卡 + 说明块 -->
+        <Grid Grid.Row="0" IsVisible="{Binding IsWorkflowView}" RowDefinitions="62,*">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="32,0,32,0">
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="工作流" Classes="hint" VerticalAlignment="Center" />
+                <Path Data="M9 6l6 6-6 6"
+                      Stroke="{DynamicResource NxText3}"
+                      StrokeThickness="1.4"
+                      Width="8"
+                      Height="8"
+                      Stretch="Uniform"
+                      VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SelectedWorkflow.Name}" Classes="page-title" />
+              </StackPanel>
+              <TextBlock Text="{Binding SelectedWorkflow.Description}" Classes="page-sub" />
+            </StackPanel>
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="10"
+                        VerticalAlignment="Center">
+              <ProgressBar Classes="step-progress"
+                           Value="{Binding SelectedWorkflow.DoneCount}"
+                           Maximum="{Binding SelectedWorkflow.TotalCount}"
+                           Width="150"
+                           Height="4"
+                           VerticalAlignment="Center"
+                           IsVisible="{Binding SelectedWorkflow.HasSteps}" />
+              <TextBlock Text="{Binding SelectedWorkflow.ProgressText}"
+                         Classes="page-sub"
+                         VerticalAlignment="Center" />
+              <Button Classes="plain" Content="重置全部" Command="{Binding ResetWorkflowCommand}" />
+              <Button Classes="tool-primary"
+                      AutomationProperties.AutomationId="workflow.addStep"
+                      Command="{Binding AddStepCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Path Data="M12 5v14 M5 12h14" />
+                  <TextBlock Text="添加步骤" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+
+          <ScrollViewer Grid.Row="1" Padding="32,0,32,32" VerticalScrollBarVisibility="Auto">
+            <Grid>
+              <ItemsControl ItemsSource="{Binding SelectedWorkflow.Steps}"
+                            IsVisible="{Binding SelectedWorkflow.HasSteps}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="26,14,*">
+
+                      <!-- 序号轨道与连通线 -->
+                      <Grid Grid.Column="0">
+                        <Border Classes="step-rail"
+                                Width="1"
+                                Background="#1FFFFFFF"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Stretch"
+                                Margin="0,30,0,0"
+                                IsVisible="{Binding ShowRail}" />
+                        <Border Classes="step-index"
+                                IsVisible="{Binding !IsNote}"
+                                Classes.done="{Binding IsDone}"
+                                Classes.current="{Binding IsCurrent}"
+                                Classes.failed="{Binding IsFailed}">
+                          <TextBlock Text="{Binding StatusGlyph}" />
+                        </Border>
+                      </Grid>
+
+                      <!-- 说明块 -->
+                      <Grid Grid.Column="2"
+                            IsVisible="{Binding IsNote}"
+                            ColumnDefinitions="3,*"
+                            Margin="0,2,0,14">
+                        <Border Width="2"
+                                Background="#33FFFFFF"
+                                CornerRadius="1"
+                                Margin="0,2,0,2" />
+                        <TextBox Grid.Column="1"
+                                 Text="{Binding EditorText}"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 MinHeight="40"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Padding="12,0,0,0"
+                                 FontSize="12.5"
+                                 Foreground="{DynamicResource NxText2}"
+                                 LostFocus="OnStepEditorLostFocus" />
+                      </Grid>
+
+                      <!-- 步骤卡 -->
+                      <Border Grid.Column="2"
+                              Classes="step-card"
+                              Classes.done="{Binding IsDone}"
+                              Classes.current="{Binding IsCurrent}"
+                              Classes.failed="{Binding IsFailed}"
+                              IsVisible="{Binding !IsNote}"
+                              Margin="0,0,0,14">
+                        <Grid RowDefinitions="Auto,Auto,Auto">
+                          <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Border Classes="step-icon" Background="{DynamicResource NxHover}">
+                              <Path Data="{Binding StepIcon}"
+                                    Stroke="{DynamicResource NxText2}"
+                                    StrokeThickness="1.5"
+                                    Width="15"
+                                    Height="15"
+                                    Stretch="Uniform" />
                             </Border>
-
-                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" />
-                              <TextBlock Text="{Binding Subtitle}" Classes="tertiary" />
+                            <StackPanel Grid.Column="1"
+                                        Spacing="1"
+                                        Margin="10,0,0,0"
+                                        VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Title}" Classes="step-title" />
+                              <TextBlock Text="{Binding Subtitle}" Classes="step-meta" />
                             </StackPanel>
-
                             <StackPanel Grid.Column="2"
                                         Orientation="Horizontal"
-                                        Spacing="8"
+                                        Spacing="6"
                                         VerticalAlignment="Center">
-                              <TextBlock Text="{Binding StatusText}"
-                                         Classes="tertiary"
-                                         VerticalAlignment="Center" />
-                              <Button Classes="secondary"
-                                      Content="运行"
-                                      Padding="14,6"
-                                      FontSize="12"
+                              <TextBlock Text="{Binding StatusText}" Classes="step-meta" VerticalAlignment="Center" />
+                              <Button Classes="plain"
+                                      Content="{Binding RunLabel}"
                                       Command="{Binding RunCommand}"
                                       IsVisible="{Binding CanRun}" />
-                              <CheckBox Content="完成" IsChecked="{Binding IsCompleted}" />
-                              <Button Classes="icon" Width="28" Height="28" ToolTip.Tip="更多">
+                              <Button Classes="plain"
+                                      AutomationProperties.AutomationId="step.complete"
+                                      Content="{Binding CompleteLabel}"
+                                      Command="{Binding ToggleCompleteCommand}" />
+                              <Button Classes="tool" Width="28" Height="28" ToolTip.Tip="更多">
                                 <Button.Flyout>
                                   <MenuFlyout>
                                     <MenuItem Header="编辑" Command="{Binding EditCommand}" />
@@ -493,147 +537,147 @@
                                     <MenuItem Header="删除" Command="{Binding DeleteCommand}" />
                                   </MenuFlyout>
                                 </Button.Flyout>
-                                <Path Data="M6 12h.01 M12 12h.01 M18 12h.01"
-                                      Stroke="{DynamicResource AppTextSecondary}"
-                                      StrokeThickness="2.2"
-                                      Width="14"
-                                      Height="14"
-                                      Stretch="Uniform" />
+                                <Path Data="M6 12h.01 M12 12h.01 M18 12h.01" StrokeThickness="2.2" />
                               </Button>
                             </StackPanel>
+                          </Grid>
 
-                            <Grid Grid.Row="1"
-                                  Grid.Column="1"
-                                  Grid.ColumnSpan="2"
-                                  IsVisible="{Binding IsEditable}"
-                                  Margin="0,10,0,0"
-                                  RowDefinitions="Auto,*">
-                              <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
-                                <TextBlock Text="{Binding EditorHint}"
-                                           Classes="tertiary"
-                                           FontSize="11"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" />
-                                <Button Grid.Column="1"
-                                        Classes="ghost"
+                          <Grid Grid.Row="1"
+                                IsVisible="{Binding IsEmbed}"
+                                Margin="0,10,0,0"
+                                RowDefinitions="Auto,*">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                              <TextBlock Text="{Binding EditorHint}"
+                                         Classes="step-meta"
+                                         VerticalAlignment="Center"
+                                         TextTrimming="CharacterEllipsis" />
+                              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                <Button Classes="plain"
+                                        Content="还原"
+                                        FontSize="11"
+                                        Padding="8,2"
+                                        Command="{Binding ReloadEditorCommand}" />
+                                <Button Classes="plain"
                                         Content="保存"
                                         FontSize="11"
                                         Padding="8,2"
                                         Click="OnSaveStepEditor" />
-                              </Grid>
-                              <TextBox Grid.Row="1"
-                                       Text="{Binding EditorText}"
-                                       AcceptsReturn="True"
-                                       Height="150"
-                                       TextWrapping="NoWrap"
-                                       FontFamily="Consolas, Microsoft YaHei UI"
-                                       LostFocus="OnStepEditorLostFocus" />
+                              </StackPanel>
                             </Grid>
-
-                            <Border Grid.Row="2"
-                                    Grid.Column="1"
-                                    Grid.ColumnSpan="2"
-                                    IsVisible="{Binding HasBody}"
-                                    Margin="0,10,0,0">
-                              <SelectableTextBlock Text="{Binding BodyText}"
-                                                   FontSize="12.5"
-                                                   Foreground="{DynamicResource AppTextSecondary}"
-                                                   TextWrapping="Wrap" />
-                            </Border>
+                            <TextBox Grid.Row="1"
+                                     Text="{Binding EditorText}"
+                                     AcceptsReturn="True"
+                                     Height="150"
+                                     TextWrapping="NoWrap"
+                                     FontFamily="{DynamicResource NxMonoFontFamily}"
+                                     FontSize="11.5"
+                                     Background="#0F1218"
+                                     BorderBrush="{DynamicResource NxStroke}"
+                                     BorderThickness="1"
+                                     CornerRadius="8"
+                                     Padding="10,8"
+                                     LostFocus="OnStepEditorLostFocus" />
                           </Grid>
-                        </Border>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </ScrollViewer>
 
-                <StackPanel IsVisible="{Binding !SelectedWorkflow.HasSteps}"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Spacing="12">
-                  <TextBlock Text="这个流程还没有步骤"
-                             FontSize="18"
-                             FontWeight="SemiBold"
-                             HorizontalAlignment="Center" />
-                  <TextBlock Text="添加步骤：调用条目、写说明或粘贴一段脚本"
-                             Classes="muted"
-                             HorizontalAlignment="Center" />
-                  <Button Classes="primary"
-                          Content="添加步骤"
-                          Command="{Binding AddStepCommand}"
-                          HorizontalAlignment="Center" />
-                </StackPanel>
-              </Grid>
-            </Border>
-          </Grid>
+                          <Border Grid.Row="2" IsVisible="{Binding HasBody}" Margin="0,10,0,0">
+                            <SelectableTextBlock Text="{Binding BodyText}"
+                                                 FontSize="12.5"
+                                                 Foreground="{DynamicResource NxText2}"
+                                                 TextWrapping="Wrap" />
+                          </Border>
+                        </Grid>
+                      </Border>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <StackPanel IsVisible="{Binding !SelectedWorkflow.HasSteps}"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          Spacing="10"
+                          Margin="0,60,0,60">
+                <TextBlock Text="这个流程还没有步骤"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="添加步骤：调用条目、写说明或粘贴一段脚本"
+                           FontSize="12"
+                           Foreground="{DynamicResource NxText3}"
+                           HorizontalAlignment="Center" />
+                <Button Classes="tool-primary"
+                        Command="{Binding AddStepCommand}"
+                        HorizontalAlignment="Center">
+                  <TextBlock Text="添加步骤" />
+                </Button>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>
         </Grid>
 
-        <!-- 输出面板：仅脚本 / 命令执行时出现 -->
-        <Border Grid.Row="1"
-                Classes="output"
+        <!-- 输出抽屉：只读，覆盖在内容上方 -->
+        <Border Classes="output"
                 IsVisible="{Binding IsOutputVisible}"
-                Height="260"
-                Margin="44,0,44,14">
+                Height="224"
+                Margin="32,0,32,14"
+                VerticalAlignment="Bottom">
           <Grid RowDefinitions="Auto,*">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="18,10,12,8">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="16,8,10,6">
               <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <TextBlock Text="{Binding ActiveTask.Title}" FontWeight="SemiBold" FontSize="13" />
-                <TextBlock Text="{Binding ActiveTask.Status}" Classes="tertiary" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ActiveTask.Title}" FontWeight="SemiBold" FontSize="12.5" />
+                <Border Classes="status-pill">
+                  <TextBlock Text="{Binding ActiveTask.Status}" FontSize="10.5" />
+                </Border>
               </StackPanel>
               <Button Grid.Column="1"
-                      Classes="ghost"
+                      Classes="plain"
                       Content="复制"
                       Click="OnCopyOutput" />
               <Button Grid.Column="2"
-                      Classes="ghost"
+                      Classes="plain"
                       Content="取消"
                       Command="{Binding ActiveTask.CancelCommand}"
                       IsVisible="{Binding ActiveTask.IsRunning}" />
               <Button Grid.Column="3"
-                      Classes="icon"
+                      Classes="tool"
                       Width="28"
                       Height="28"
                       Command="{Binding ToggleOutputCommand}"
                       ToolTip.Tip="收起输出">
-                <Path Data="M6 9l6 6 6-6"
-                      Stroke="{DynamicResource AppTextSecondary}"
-                      StrokeThickness="1.8"
-                      Width="13"
-                      Height="13"
-                      Stretch="Uniform" />
+                <Path Data="M6 9l6 6 6-6" />
               </Button>
             </Grid>
             <Border Grid.Row="1"
-                    Background="{DynamicResource AppCodeBackground}"
+                    Background="{DynamicResource NxCodeBackground}"
                     CornerRadius="10"
-                    Margin="12,0,12,12"
-                    Padding="14,10">
+                    Margin="10,0,10,10"
+                    Padding="12,9">
               <ScrollViewer x:Name="OutputScroll">
                 <SelectableTextBlock Text="{Binding ActiveTask.OutputText}"
-                                     FontFamily="Consolas, Microsoft YaHei UI"
-                                     FontSize="12.5"
-                                     Foreground="{DynamicResource AppCodeText}"
+                                     FontFamily="{DynamicResource NxMonoFontFamily}"
+                                     FontSize="12"
+                                     Foreground="{DynamicResource NxCodeText}"
                                      TextWrapping="NoWrap" />
               </ScrollViewer>
             </Border>
           </Grid>
         </Border>
-
-        <!-- 状态栏 -->
-        <Border Grid.Row="2" Padding="44,0" Background="Transparent">
-          <Grid ColumnDefinitions="*,Auto" Height="34">
-            <TextBlock Text="{Binding StatusMessage}"
-                       Classes="status"
-                       Classes.error="{Binding IsStatusError}"
-                       VerticalAlignment="Center"
-                       TextTrimming="CharacterEllipsis" />
-            <TextBlock Grid.Column="1"
-                       Text="Esc 隐藏 · 关闭到托盘 · 点击卡片执行"
-                       Classes="tertiary"
-                       VerticalAlignment="Center" />
-          </Grid>
-        </Border>
       </Grid>
     </Grid>
+
+    <!-- ==================== 状态栏 ==================== -->
+    <Border Grid.Row="2" Classes="statusbar">
+      <Grid ColumnDefinitions="*,Auto" Margin="18,0,18,0">
+        <TextBlock Text="{Binding StatusOrSummary}"
+                   Classes="status-text"
+                   Classes.error="{Binding IsStatusError}"
+                   VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Column="1"
+                   Text="Esc 隐藏 · 关闭到托盘 · 点击磁贴执行"
+                   Classes="hint"
+                   VerticalAlignment="Center" />
+      </Grid>
+    </Border>
   </Grid>
 </Window>

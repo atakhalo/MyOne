@@ -69,7 +69,30 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public string HeaderTitle => SelectedGroup?.Name ?? "MyOne";
 
-    public string HeaderSubtitle => Items.Count == 0 ? "还没有条目" : $"{Items.Count} 个条目";
+    public string HeaderSubtitle
+    {
+        get
+        {
+            if (Items.Count == 0)
+            {
+                return "还没有条目";
+            }
+
+            var withChildren = Items.Count(item => item.HasChildren);
+            return withChildren > 0
+                ? $"{Items.Count} 个条目 · {withChildren} 个带子条目"
+                : $"{Items.Count} 个条目";
+        }
+    }
+
+    public string ItemsSummary => HeaderSubtitle;
+
+    /// <summary>状态栏左侧：优先显示运行反馈，空闲时显示条目统计。</summary>
+    public string StatusOrSummary =>
+        string.IsNullOrWhiteSpace(StatusMessage) ? ItemsSummary : StatusMessage;
+
+    partial void OnStatusMessageChanged(string value) =>
+        OnPropertyChanged(nameof(StatusOrSummary));
 
     public string HotKeyHint => $"按 {_store.Settings.HotKey} 唤出";
 
@@ -221,6 +244,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(HeaderTitle));
         OnPropertyChanged(nameof(HeaderSubtitle));
+        OnPropertyChanged(nameof(ItemsSummary));
+        OnPropertyChanged(nameof(StatusOrSummary));
         SelectedGroup?.RefreshCount();
     }
 

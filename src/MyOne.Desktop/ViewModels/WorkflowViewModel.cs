@@ -25,8 +25,11 @@ public sealed partial class WorkflowViewModel : ObservableObject
 
     public ObservableCollection<WorkflowStepViewModel> Steps { get; } = [];
 
-    public string ProgressText =>
-        $"{Model.Steps.Count(step => step.Status == StepStatus.Done)} / {Model.Steps.Count}";
+    public int TotalCount => Model.Steps.Count(step => step.Type != StepType.Note);
+
+    public int DoneCount => Model.Steps.Count(step => step.Type != StepType.Note && step.Status == StepStatus.Done);
+
+    public string ProgressText => $"{DoneCount} / {TotalCount}";
 
     public bool HasSteps => Model.Steps.Count > 0;
 
@@ -42,13 +45,38 @@ public sealed partial class WorkflowViewModel : ObservableObject
             Steps.Add(viewModel);
         }
 
-        OnPropertyChanged(nameof(ProgressText));
-        OnPropertyChanged(nameof(HasSteps));
+        RefreshCurrent();
+        RaiseProgressChanged();
     }
 
     public void NotifyProgress()
     {
+        RefreshCurrent();
+        RaiseProgressChanged();
+    }
+
+    /// <summary>当前步骤 = 第一个待执行的步骤；全部完成时没有当前步骤。</summary>
+    private void RefreshCurrent()
+    {
+        var found = false;
+
+        foreach (var step in Steps)
+        {
+            var current = !found && !step.IsNote && step.Model.Status == StepStatus.Pending;
+            step.IsCurrent = current;
+
+            if (current)
+            {
+                found = true;
+            }
+        }
+    }
+
+    private void RaiseProgressChanged()
+    {
         OnPropertyChanged(nameof(ProgressText));
+        OnPropertyChanged(nameof(DoneCount));
+        OnPropertyChanged(nameof(TotalCount));
         OnPropertyChanged(nameof(HasSteps));
     }
 }

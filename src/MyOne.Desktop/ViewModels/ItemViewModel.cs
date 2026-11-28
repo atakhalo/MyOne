@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -93,7 +94,7 @@ public sealed partial class ItemViewModel : ObservableObject
 
     public bool HasChildren => Children.Count > 0;
 
-    public string ChildCount => Children.Count.ToString();
+    public string ChildCountText => $"{Children.Count} 个子条目";
 
     /// <summary>条目面板列数：1 个 1 列、2 个 2 列、3–4 个 2 列、5 个以上 3 列。</summary>
     public int PanelColumns => Children.Count switch
@@ -105,7 +106,22 @@ public sealed partial class ItemViewModel : ObservableObject
         _ => 3
     };
 
-    public double PanelWidth => PanelColumns * 80 + (PanelColumns - 1) * 8 + 20;
+    /// <summary>条目面板宽度：至少 176，保证面板头部（图标 + 标题 + 计数）不拥挤。</summary>
+    public double PanelWidth => Math.Max(176, PanelColumns * 80 + (PanelColumns - 1) * 8 + 24);
+
+    /// <summary>磁贴底部箭头条的内宽：磁贴 110 减去两侧各 1px 边框。</summary>
+    private const double StripWidth = 108;
+
+    /// <summary>面板横向偏移：让面板中心对准磁贴中心。</summary>
+    public double PanelOffsetX => Math.Round((StripWidth - PanelWidth) / 2, 1);
+
+    /// <summary>面板顶部三角箭头的左边距：箭头宽 14，居中对齐磁贴。</summary>
+    public Thickness PanelArrowMargin => new(Math.Round(PanelWidth / 2 - 7, 1), -6, 0, 0);
+
+    /// <summary>磁贴内容边距：有子条目时为底部箭头条留出 20px，否则垂直居中。</summary>
+    public Thickness TileContentMargin => HasChildren
+        ? new Thickness(6, 0, 6, 20)
+        : new Thickness(6, 0, 6, 0);
 
     [ObservableProperty]
     private bool _isRunning;
@@ -157,10 +173,18 @@ public sealed partial class ItemViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasChildren));
-        OnPropertyChanged(nameof(ChildCount));
+        OnPropertyChanged(nameof(ChildCountText));
         OnPropertyChanged(nameof(PanelColumns));
         OnPropertyChanged(nameof(PanelWidth));
+        OnPropertyChanged(nameof(PanelOffsetX));
+        OnPropertyChanged(nameof(PanelArrowMargin));
+        OnPropertyChanged(nameof(TileContentMargin));
     }
+
+    /// <summary>程序 / 脚本 / 文件类条目可以定位到所在目录。</summary>
+    public bool CanOpenContainingFolder =>
+        Model.Action.Type is ActionType.Executable or ActionType.Script or ActionType.File &&
+        !string.IsNullOrWhiteSpace(Model.Action.Target);
 
     [RelayCommand]
     private Task RunAsync() => _owner.RunItemAsync(this);
@@ -173,6 +197,9 @@ public sealed partial class ItemViewModel : ObservableObject
 
     [RelayCommand]
     private void AddChild() => _owner.AddChildItem(this);
+
+    [RelayCommand]
+    private void OpenContainingFolder() => _owner.OpenContainingFolder(this);
 
     [RelayCommand]
     private void MoveUp() => _owner.MoveItem(this, -1);

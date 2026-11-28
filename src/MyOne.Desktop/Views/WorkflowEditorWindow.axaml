@@ -1,0 +1,82 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MyOne.Desktop.Views.WorkflowEditorWindow"
+        Title="编辑流程"
+        Icon="/Assets/myone.ico"
+        Width="480"
+        Height="318"
+        MinWidth="480"
+        MinHeight="318"
+        WindowStartupLocation="CenterOwner"
+        SystemDecorations="None"
+        Background="{DynamicResource NxWindowBase}"
+        KeyDown="OnWindowKeyDown">
+  <Border BorderBrush="{DynamicResource NxStrokeHover}" BorderThickness="1">
+    <Grid RowDefinitions="46,*,54">
+
+      <!-- 标题栏 -->
+      <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+        <TextBlock Text="编辑流程"
+                   FontSize="14"
+                   FontWeight="SemiBold"
+                   Margin="20,0,0,0"
+                   VerticalAlignment="Center" />
+        <Border Grid.Column="1"
+                Background="Transparent"
+                PointerPressed="OnTitleBarPointerPressed" />
+        <Button Grid.Column="2"
+                Classes="windowctl close"
+                Click="OnCancel"
+                Margin="0,0,8,0"
+                ToolTip.Tip="关闭">
+          <Path Data="M7 7l10 10 M17 7L7 17" />
+        </Button>
+      </Grid>
+
+      <StackPanel Grid.Row="1" Spacing="14" Margin="20,16" VerticalAlignment="Top">
+        <StackPanel Spacing="6">
+          <TextBlock Text="流程名称" Classes="field-label" />
+          <TextBox x:Name="NameBox"
+                   Classes="field"
+                   AutomationProperties.AutomationId="workflow.name"
+                   Watermark="例如：每日开工" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="说明（可选）" Classes="field-label" />
+          <TextBox x:Name="DescriptionBox"
+                   Classes="field"
+                   AcceptsReturn="True"
+                   Height="72"
+                   TextWrapping="Wrap"
+                   Watermark="一句话说明这个流程做什么" />
+        </StackPanel>
+      </StackPanel>
+
+      <!-- 底部 -->
+      <Border Grid.Row="2"
+              BorderBrush="{DynamicResource NxStroke}"
+              BorderThickness="0,1,0,0"
+              Padding="20,10">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBlock x:Name="ErrorText"
+                     Foreground="{DynamicResource NxDanger}"
+                     FontSize="11.5"
+                     VerticalAlignment="Center"
+                     TextWrapping="Wrap" />
+          <Button Grid.Column="1"
+                  Classes="plain"
+                  AutomationProperties.AutomationId="workflow.cancel"
+                  Content="取消"
+                  Click="OnCancel" />
+          <Button Grid.Column="2"
+                  Classes="tool-primary"
+                  AutomationProperties.AutomationId="workflow.save"
+                  Content="保存"
+                  Click="OnSave"
+                  Margin="8,0,0,0" />
+        </Grid>
+      </Border>
+    </Grid>
+  </Border>
+</Window>

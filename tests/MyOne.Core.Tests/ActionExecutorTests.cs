@@ -143,6 +143,60 @@ public sealed class ActionExecutorTests : IDisposable
         Assert.Contains("two", result.Output);
     }
 
+    [Fact]
+    public async Task Script_DefaultWorkingDirectory_IsScriptFolder()
+    {
+        var scripts = Path.Combine(_root, "scripts");
+        Directory.CreateDirectory(scripts);
+        var script = Path.Combine(scripts, "cwd.cmd");
+        await File.WriteAllTextAsync(script, "@echo off\r\necho CWD=%CD%\r\n");
+
+        var executor = new ActionExecutor(_root);
+        var item = new Item
+        {
+            Action = new ActionDefinition
+            {
+                Type = ActionType.Script,
+                Target = script,
+                Encoding = "gbk"
+            }
+        };
+
+        var result = await executor.ExecuteAsync(item, null, CancellationToken.None);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains(scripts, result.Output, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Command_DefaultWorkingDirectory_IsExecutableFolder()
+    {
+        var systemDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System);
+        var command = Path.Combine(systemDirectory, "cmd.exe");
+
+        if (!File.Exists(command))
+        {
+            return;
+        }
+
+        var executor = new ActionExecutor(_root);
+        var item = new Item
+        {
+            Action = new ActionDefinition
+            {
+                Type = ActionType.Command,
+                Target = command,
+                Arguments = "/c echo CWD=%CD%",
+                Encoding = "gbk"
+            }
+        };
+
+        var result = await executor.ExecuteAsync(item, null, CancellationToken.None);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains(systemDirectory, result.Output, StringComparison.OrdinalIgnoreCase);
+    }
+
     public void Dispose()
     {
         try

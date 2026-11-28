@@ -137,6 +137,13 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate>
                     <Grid ColumnDefinitions="16,*,Auto">
+                      <Grid.ContextMenu>
+                        <ContextMenu Opened="OnWorkflowContextMenuOpened">
+                          <MenuItem Header="编辑流程" Click="OnEditWorkflowClicked" />
+                          <Separator />
+                          <MenuItem Header="删除流程" Click="OnDeleteWorkflowClicked" />
+                        </ContextMenu>
+                      </Grid.ContextMenu>
                       <Path Grid.Column="0"
                             Classes="nav-icon"
                             Data="M4 4h16v6H4z M4 14h16v6H4z"
@@ -260,6 +267,9 @@
                           <MenuItem Header="执行" Command="{Binding RunCommand}" />
                           <MenuItem Header="编辑" Command="{Binding EditCommand}" />
                           <MenuItem Header="添加子条目" Command="{Binding AddChildCommand}" />
+                          <MenuItem Header="打开所在目录"
+                                    Command="{Binding OpenContainingFolderCommand}"
+                                    IsVisible="{Binding CanOpenContainingFolder}" />
                           <Separator />
                           <MenuItem Header="上移" Command="{Binding MoveUpCommand}" />
                           <MenuItem Header="下移" Command="{Binding MoveDownCommand}" />
@@ -282,7 +292,7 @@
                         <StackPanel VerticalAlignment="Center"
                                     HorizontalAlignment="Center"
                                     Spacing="7"
-                                    Margin="6,0,6,0">
+                                    Margin="{Binding TileContentMargin}">
                           <Border Classes="tile-icon" Background="{Binding TypeBrushSoft}">
                             <Panel>
                               <Path Classes="tile-glyph"
@@ -298,28 +308,60 @@
                           <TextBlock Classes="tile-title" Text="{Binding Title}" MaxWidth="96" />
                         </StackPanel>
 
-                        <Button Classes="sub-badge"
+                        <Button Classes="sub-strip"
                                 AutomationProperties.AutomationId="{Binding Id, StringFormat='children.{0}'}"
                                 IsVisible="{Binding HasChildren}"
-                                ToolTip.Tip="子条目">
+                                PointerPressed="OnChildrenStripPointerPressed"
+                                ToolTip.Tip="展开子条目">
                           <Button.Flyout>
                             <Flyout Placement="BottomEdgeAlignedLeft"
-                                    HorizontalOffset="-85"
-                                    VerticalOffset="13"
+                                    VerticalOffset="8"
+                                    Opened="OnChildrenFlyoutOpened"
                                     FlyoutPresenterClasses="entry-panel">
                               <StackPanel Width="{Binding PanelWidth}" Spacing="0">
                                 <Path Data="M0 7 L7 0 L14 7"
                                       Fill="#2A303D"
                                       Stroke="#40FFFFFF"
                                       StrokeThickness="1.2"
-                                      Margin="48,-6,0,0"
+                                      Margin="{Binding PanelArrowMargin}"
                                       HorizontalAlignment="Left" />
-                                <Border Padding="10,6,10,10">
-                                  <StackPanel Spacing="8">
-                                    <TextBlock Text="{Binding Note}"
-                                               Classes="panel-note"
-                                               IsVisible="{Binding HasNote}" />
-                                    <ScrollViewer MaxHeight="216"
+                                <Border Padding="12,9,12,12">
+                                  <StackPanel Spacing="9">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                      <Border Classes="panel-head-icon" Background="{Binding TypeBrushSoft}">
+                                        <Panel>
+                                          <Path Classes="panel-head-glyph"
+                                                Data="{Binding IconGeometry}"
+                                                IsVisible="{Binding !HasIconBitmap}"
+                                                Stroke="{Binding TypeBrush}" />
+                                          <Image Source="{Binding IconBitmap}"
+                                                 IsVisible="{Binding HasIconBitmap}"
+                                                 Width="14"
+                                                 Height="14" />
+                                        </Panel>
+                                      </Border>
+                                      <StackPanel Grid.Column="1"
+                                                  Margin="8,0,6,0"
+                                                  Spacing="1"
+                                                  VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" Classes="panel-head-title" />
+                                        <TextBlock Text="{Binding ChildCountText}" Classes="panel-head-meta" />
+                                      </StackPanel>
+                                      <Button Grid.Column="2"
+                                              Classes="panel-add"
+                                              AutomationProperties.AutomationId="{Binding Id, StringFormat='children.add.{0}'}"
+                                              Command="{Binding AddChildCommand}"
+                                              ToolTip.Tip="添加子条目">
+                                        <Path Data="M12 5v14 M5 12h14" />
+                                      </Button>
+                                    </Grid>
+
+                                    <Border Height="1" Background="#0DFFFFFF" />
+
+                                    <Border Classes="panel-note-box" IsVisible="{Binding HasNote}">
+                                      <TextBlock Text="{Binding Note}" Classes="panel-note" />
+                                    </Border>
+                                    <ScrollViewer MaxHeight="228"
                                                   VerticalScrollBarVisibility="Auto"
                                                   HorizontalScrollBarVisibility="Disabled">
                                       <ItemsControl ItemsSource="{Binding Children}">
@@ -333,6 +375,17 @@
                                             <Button Classes="child-tile"
                                                     Command="{Binding RunCommand}"
                                                     ToolTip.Tip="{Binding TypeLabel}">
+                                              <Button.ContextMenu>
+                                                <ContextMenu>
+                                                  <MenuItem Header="执行" Command="{Binding RunCommand}" />
+                                                  <MenuItem Header="编辑" Command="{Binding EditCommand}" />
+                                                  <MenuItem Header="打开所在目录"
+                                                            Command="{Binding OpenContainingFolderCommand}"
+                                                            IsVisible="{Binding CanOpenContainingFolder}" />
+                                                  <Separator />
+                                                  <MenuItem Header="删除" Command="{Binding DeleteCommand}" />
+                                                </ContextMenu>
+                                              </Button.ContextMenu>
                                               <StackPanel Spacing="4" HorizontalAlignment="Center">
                                                 <Border Classes="child-icon" Background="{Binding TypeBrushSoft}">
                                                   <Panel>
@@ -430,6 +483,16 @@
               <TextBlock Text="{Binding SelectedWorkflow.ProgressText}"
                          Classes="page-sub"
                          VerticalAlignment="Center" />
+              <Button Classes="tool"
+                      Command="{Binding EditWorkflowCommand}"
+                      ToolTip.Tip="编辑流程">
+                <Path Data="M4 20h4L20 8l-4-4L4 16z M14 6l4 4" />
+              </Button>
+              <Button Classes="tool"
+                      Command="{Binding DeleteWorkflowCommand}"
+                      ToolTip.Tip="删除流程">
+                <Path Data="M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14" />
+              </Button>
               <Button Classes="plain" Content="重置全部" Command="{Binding ResetWorkflowCommand}" />
               <Button Classes="tool-primary"
                       AutomationProperties.AutomationId="workflow.addStep"
@@ -528,6 +591,32 @@
                                       AutomationProperties.AutomationId="step.complete"
                                       Content="{Binding CompleteLabel}"
                                       Command="{Binding ToggleCompleteCommand}" />
+                              <Button Classes="tool"
+                                      Width="28"
+                                      Height="28"
+                                      ToolTip.Tip="编辑步骤"
+                                      AutomationProperties.AutomationId="step.edit"
+                                      Command="{Binding EditCommand}">
+                                <Path Data="M4 20h4L20 8l-4-4L4 16z M14 6l4 4" />
+                              </Button>
+                              <Button Classes="tool"
+                                      Width="28"
+                                      Height="28"
+                                      ToolTip.Tip="上移"
+                                      AutomationProperties.AutomationId="step.moveUp"
+                                      Command="{Binding MoveUpCommand}"
+                                      IsEnabled="{Binding CanMoveUp}">
+                                <Path Data="M12 19V5 M6 11l6-6 6 6" />
+                              </Button>
+                              <Button Classes="tool"
+                                      Width="28"
+                                      Height="28"
+                                      ToolTip.Tip="下移"
+                                      AutomationProperties.AutomationId="step.moveDown"
+                                      Command="{Binding MoveDownCommand}"
+                                      IsEnabled="{Binding CanMoveDown}">
+                                <Path Data="M12 5v14 M6 13l6 6 6-6" />
+                              </Button>
                               <Button Classes="tool" Width="28" Height="28" ToolTip.Tip="更多">
                                 <Button.Flyout>
                                   <MenuFlyout>

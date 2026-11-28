@@ -91,7 +91,7 @@ public sealed class ActionExecutor
         {
             FileName = fileName,
             Arguments = arguments,
-            WorkingDirectory = action.WorkingDirectory ?? Path.GetDirectoryName(action.Target) ?? string.Empty
+            WorkingDirectory = ResolveWorkingDirectory(action.WorkingDirectory, action.Target)
         };
 
         return await ProcessRunner.RunAsync(
@@ -197,7 +197,7 @@ public sealed class ActionExecutor
         {
             FileName = action.Target,
             Arguments = action.Arguments,
-            WorkingDirectory = action.WorkingDirectory ?? string.Empty
+            WorkingDirectory = ResolveWorkingDirectory(action.WorkingDirectory, action.Target)
         };
 
         if (action.RunAsAdmin)
@@ -237,7 +237,9 @@ public sealed class ActionExecutor
             {
                 FileName = command.Executable,
                 Arguments = command.Arguments,
-                WorkingDirectory = command.WorkingDirectory ?? action.WorkingDirectory ?? string.Empty
+                WorkingDirectory = ResolveWorkingDirectory(
+                    command.WorkingDirectory ?? action.WorkingDirectory,
+                    command.Executable)
             };
 
             var result = await ProcessRunner.RunAsync(
@@ -350,6 +352,34 @@ public sealed class ActionExecutor
                 $"\"{script}\" {arguments}".TrimEnd()),
             _ => (string.IsNullOrWhiteSpace(interpreter) ? script : interpreter, arguments)
         };
+    }
+
+    /// <summary>
+    /// 解析工作目录：显式配置优先；脚本 / 命令未配置时默认使用目标文件所在目录。
+    /// </summary>
+    private static string ResolveWorkingDirectory(string? configured, string? target)
+    {
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            return configured;
+        }
+
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            var directory = Path.GetDirectoryName(target.Trim().Trim('"'));
+            return !string.IsNullOrWhiteSpace(directory) && Directory.Exists(directory)
+                ? directory
+                : string.Empty;
+        }
+        catch (ArgumentException)
+        {
+            return string.Empty;
+        }
     }
 
     private static string ResolveEncodingName(ActionDefinition action)

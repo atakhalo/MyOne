@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using System.Text;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -34,10 +36,26 @@ public sealed partial class ItemEditorViewModel : ObservableObject
         WorkingDirectory = action.WorkingDirectory ?? string.Empty;
         Interpreter = action.Interpreter ?? string.Empty;
         OpenWith = action.OpenWith ?? string.Empty;
-        PathsText = string.Join(Environment.NewLine, action.Paths);
-        CommandsText = string.Join(
-            Environment.NewLine,
-            action.Commands.Select(command => $"{command.Executable}|{command.Arguments}".TrimEnd('|')));
+
+        foreach (var path in action.Paths)
+        {
+            PathEntries.Add(new PathEntryViewModel(path));
+        }
+
+        if (PathEntries.Count == 0)
+        {
+            PathEntries.Add(new PathEntryViewModel());
+        }
+
+        foreach (var command in action.Commands)
+        {
+            CommandEntries.Add(new CommandEntryViewModel(command.Executable, command.Arguments));
+        }
+
+        if (CommandEntries.Count == 0)
+        {
+            CommandEntries.Add(new CommandEntryViewModel());
+        }
         Browser = action.Browser ?? string.Empty;
         ProfileDirectory = action.ProfileDirectory ?? string.Empty;
         TimeoutText = action.TimeoutSeconds.ToString();
@@ -168,11 +186,37 @@ public sealed partial class ItemEditorViewModel : ObservableObject
     [ObservableProperty]
     private string _openWith = string.Empty;
 
-    [ObservableProperty]
-    private string _pathsText = string.Empty;
+    /// <summary>多文件夹类型的路径列表（可增删，每行一个）。</summary>
+    public ObservableCollection<PathEntryViewModel> PathEntries { get; } = [];
 
-    [ObservableProperty]
-    private string _commandsText = string.Empty;
+    /// <summary>命令合集类型的命令列表（可增删）。</summary>
+    public ObservableCollection<CommandEntryViewModel> CommandEntries { get; } = [];
+
+    [RelayCommand]
+    private void AddPathEntry() => PathEntries.Add(new PathEntryViewModel());
+
+    public void RemovePathEntry(PathEntryViewModel entry)
+    {
+        PathEntries.Remove(entry);
+
+        if (PathEntries.Count == 0)
+        {
+            PathEntries.Add(new PathEntryViewModel());
+        }
+    }
+
+    [RelayCommand]
+    private void AddCommandEntry() => CommandEntries.Add(new CommandEntryViewModel());
+
+    public void RemoveCommandEntry(CommandEntryViewModel entry)
+    {
+        CommandEntries.Remove(entry);
+
+        if (CommandEntries.Count == 0)
+        {
+            CommandEntries.Add(new CommandEntryViewModel());
+        }
+    }
 
     [ObservableProperty]
     private UrlModeOption? _selectedUrlMode;
@@ -219,6 +263,9 @@ public sealed partial class ItemEditorViewModel : ObservableObject
 
     public bool ShowArguments => IsExecutable || IsScript || IsCommand;
 
+    /// <summary>命令类型可在参数中快速追加文件 / 文件夹路径。</summary>
+    public bool ShowArgumentPathButtons => IsCommand;
+
     public bool ShowWorkingDirectory => IsExecutable || IsScript || IsCommand;
 
     public bool ShowInterpreter => IsScript;
@@ -257,6 +304,7 @@ public sealed partial class ItemEditorViewModel : ObservableObject
                      nameof(IsExecutable), nameof(IsScript), nameof(IsFile), nameof(IsFolder),
                      nameof(IsFolderSet), nameof(IsCommand), nameof(IsCommandSet), nameof(IsUrl),
                      nameof(ShowTarget), nameof(ShowBrowseTarget), nameof(ShowArguments),
+                     nameof(ShowArgumentPathButtons),
                      nameof(ShowWorkingDirectory), nameof(ShowInterpreter), nameof(ShowOpenWith),
                      nameof(ShowPaths), nameof(ShowCommands), nameof(ShowUrlOptions),
                      nameof(ShowBrowser), nameof(ShowProfile), nameof(ShowScriptOptions),
@@ -308,15 +356,15 @@ public sealed partial class ItemEditorViewModel : ObservableObject
             }
         }
 
-        if (IsFolderSet && string.IsNullOrWhiteSpace(PathsText))
+        if (IsFolderSet && !PathEntries.Any(entry => !string.IsNullOrWhiteSpace(entry.Value)))
         {
-            ErrorMessage = "请至少填写一个文件夹路径。";
+            ErrorMessage = "请至少添加一个文件夹路径。";
             return null;
         }
 
-        if (IsCommandSet && string.IsNullOrWhiteSpace(CommandsText))
+        if (IsCommandSet && !CommandEntries.Any(entry => !string.IsNullOrWhiteSpace(entry.Executable)))
         {
-            ErrorMessage = "请至少填写一条命令，格式：可执行文件|参数。";
+            ErrorMessage = "请至少添加一条命令，并填写可执行文件。";
             return null;
         }
 
@@ -346,11 +394,12 @@ public sealed partial class ItemEditorViewModel : ObservableObject
             Interpreter = ShowInterpreter ? NullIfEmpty(Interpreter) : null,
             OpenWith = ShowOpenWith ? NullIfEmpty(OpenWith) : null,
             Paths = IsFolderSet
-                ? PathsText
-                    .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                ? PathEntries
+                    .Select(entry => entry.Value.Trim())
+                    .Where(path => path.Length > 0)
                     .ToList()
                 : [],
-            Commands = IsCommandSet ? ParseCommands(CommandsText) : [],
+            Commands = IsCommandSet ? BuildCommands() : [],
             UrlMode = SelectedUrlMode?.Value ?? UrlOpenMode.Default,
             Browser = ShowBrowser ? NullIfEmpty(Browser) : null,
             ProfileDirectory = ShowProfile ? NullIfEmpty(ProfileDirectory) : null,
@@ -362,23 +411,66 @@ public sealed partial class ItemEditorViewModel : ObservableObject
         return result;
     }
 
-    private static List<CommandSpec> ParseCommands(string text) =>
-        text
-            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(line =>
+    private List<CommandSpec> BuildCommands() =>
+        CommandEntries
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.Executable))
+            .Select(entry => new CommandSpec
             {
-                var separator = line.IndexOf('|');
-                return separator < 0
-                    ? new CommandSpec { Executable = line, Arguments = string.Empty }
-                    : new CommandSpec
-                    {
-                        Executable = line[..separator].Trim(),
-                        Arguments = line[(separator + 1)..].Trim()
-                    };
+                Executable = entry.Executable.Trim(),
+                Arguments = entry.Arguments.Trim()
             })
-            .Where(command => !string.IsNullOrWhiteSpace(command.Executable))
             .ToList();
+
+    /// <summary>把选中的文件 / 文件夹路径以带引号的形式追加到参数末尾。</summary>
+    public static string AppendPathArguments(string? arguments, IEnumerable<string> paths)
+    {
+        var builder = new StringBuilder(arguments?.TrimEnd() ?? string.Empty);
+
+        foreach (var path in paths)
+        {
+            var value = path.Trim().Trim('"');
+
+            if (value.Length == 0)
+            {
+                continue;
+            }
+
+            if (builder.Length > 0)
+            {
+                builder.Append(' ');
+            }
+
+            builder.Append('"').Append(value).Append('"');
+        }
+
+        return builder.ToString();
+    }
 
     private static string? NullIfEmpty(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}
+
+/// <summary>多文件夹类型中的一行路径。</summary>
+public sealed partial class PathEntryViewModel : ObservableObject
+{
+    public PathEntryViewModel(string value = "") => Value = value;
+
+    [ObservableProperty]
+    private string _value = string.Empty;
+}
+
+/// <summary>命令合集类型中的一条命令。</summary>
+public sealed partial class CommandEntryViewModel : ObservableObject
+{
+    public CommandEntryViewModel(string executable = "", string arguments = "")
+    {
+        Executable = executable;
+        Arguments = arguments;
+    }
+
+    [ObservableProperty]
+    private string _executable = string.Empty;
+
+    [ObservableProperty]
+    private string _arguments = string.Empty;
 }

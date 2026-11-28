@@ -391,4 +391,71 @@ public partial class MainWindow : Window
             _viewModel.SetStatusMessage("已保存");
         }
     }
+
+    /// <summary>子条目面板按磁贴宽度居中：面板宽度随子条目数量变化，打开前 / 打开时按当前磁贴计算偏移。</summary>
+    private void OnChildrenStripPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is Button { DataContext: ItemViewModel item, Flyout: Flyout flyout })
+        {
+            flyout.HorizontalOffset = item.PanelOffsetX;
+        }
+    }
+
+    private void OnChildrenFlyoutOpened(object? sender, EventArgs e)
+    {
+        if (sender is not Flyout flyout)
+        {
+            return;
+        }
+
+        var dataContext = (flyout.Target as Control)?.DataContext
+            ?? (flyout.Content as Control)?.DataContext;
+
+        if (dataContext is ItemViewModel item)
+        {
+            flyout.HorizontalOffset = item.PanelOffsetX;
+        }
+    }
+
+    private void OnWorkflowContextMenuOpened(object? sender, RoutedEventArgs e)
+    {
+        if (sender is ContextMenu menu && ResolveWorkflow(menu) is { } workflow)
+        {
+            _viewModel.SelectedWorkflow = workflow;
+        }
+    }
+
+    private void OnEditWorkflowClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem menuItem && ResolveWorkflow(menuItem) is { } workflow)
+        {
+            _viewModel.SelectedWorkflow = workflow;
+        }
+
+        if (_viewModel.EditWorkflowCommand.CanExecute(null))
+        {
+            _viewModel.EditWorkflowCommand.Execute(null);
+        }
+    }
+
+    private void OnDeleteWorkflowClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem menuItem && ResolveWorkflow(menuItem) is { } workflow)
+        {
+            _viewModel.SelectedWorkflow = workflow;
+        }
+
+        if (_viewModel.DeleteWorkflowCommand.CanExecute(null))
+        {
+            _viewModel.DeleteWorkflowCommand.Execute(null);
+        }
+    }
+
+    private static WorkflowViewModel? ResolveWorkflow(object? sender) => sender switch
+    {
+        ContextMenu { DataContext: WorkflowViewModel workflow } => workflow,
+        ContextMenu { PlacementTarget.DataContext: WorkflowViewModel workflow } => workflow,
+        MenuItem { DataContext: WorkflowViewModel workflow } => workflow,
+        _ => null
+    };
 }

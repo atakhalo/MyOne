@@ -9,6 +9,8 @@ public interface IDialogService
 
     Task<WorkflowStep?> EditWorkflowStepAsync(WorkflowStep step, IReadOnlyList<Item> items);
 
+    Task<Workflow?> EditWorkflowAsync(Workflow workflow);
+
     Task<AppSettings?> EditSettingsAsync(AppSettings current, string dataDirectory);
 
     Task<string?> PromptTextAsync(string title, string label, string? initialValue);

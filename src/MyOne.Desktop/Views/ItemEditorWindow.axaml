@@ -142,7 +142,10 @@
           </ScrollViewer>
         </Border>
 
-        <ScrollViewer Grid.Column="1" Padding="20,16" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Column="1"
+                      Padding="20,16"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="14">
 
             <StackPanel Spacing="6" IsVisible="{Binding ShowTarget}">
@@ -159,11 +162,28 @@
 
             <StackPanel Spacing="6" IsVisible="{Binding ShowArguments}">
               <TextBlock Text="参数（可选）" Classes="field-label" />
-              <TextBox Classes="field" Text="{Binding Arguments}" Watermark="传递给程序或脚本的参数" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox Classes="field" Text="{Binding Arguments}" Watermark="传递给程序或脚本的参数" />
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding ShowArgumentPathButtons}">
+                  <Button Classes="plain"
+                          Content="+ 文件"
+                          Click="OnAppendArgumentFiles"
+                          ToolTip.Tip="选择文件并追加路径" />
+                  <Button Classes="plain"
+                          Content="+ 文件夹"
+                          Click="OnAppendArgumentFolders"
+                          ToolTip.Tip="选择文件夹并追加路径" />
+                </StackPanel>
+              </Grid>
             </StackPanel>
 
             <StackPanel Spacing="6" IsVisible="{Binding ShowWorkingDirectory}">
-              <TextBlock Text="工作目录（可选）" Classes="field-label" />
+              <TextBlock Text="工作目录（可选，留空使用文件所在目录）" Classes="field-label" />
               <Grid ColumnDefinitions="*,8,Auto">
                 <TextBox Classes="field" Text="{Binding WorkingDirectory}" />
                 <Button Grid.Column="2" Classes="plain" Content="选择…" Click="OnBrowseWorkingDirectory" />
@@ -183,24 +203,89 @@
               </Grid>
             </StackPanel>
 
-            <StackPanel Spacing="6" IsVisible="{Binding ShowPaths}">
-              <TextBlock Text="文件夹路径（每行一个）" Classes="field-label" />
-              <TextBox Classes="field"
-                       Text="{Binding PathsText}"
-                       AcceptsReturn="True"
-                       Height="110"
-                       TextWrapping="NoWrap"
-                       FontFamily="{DynamicResource NxMonoFontFamily}" />
+            <StackPanel Spacing="8" IsVisible="{Binding ShowPaths}">
+              <TextBlock Text="文件夹列表（按顺序打开）" Classes="field-label" />
+              <ItemsControl ItemsSource="{Binding PathEntries}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid ColumnDefinitions="*,8,Auto,6,Auto" Margin="0,0,0,6">
+                      <TextBox Classes="field"
+                               Text="{Binding Value}"
+                               Watermark="选择或输入文件夹路径" />
+                      <Button Grid.Column="2"
+                              Classes="plain"
+                              Content="浏览…"
+                              Click="OnBrowsePathEntry" />
+                      <Button Grid.Column="4"
+                              Classes="row-delete"
+                              Click="OnRemovePathEntry"
+                              ToolTip.Tip="移除">
+                        <Path Data="M6 6l12 12 M18 6L6 18" />
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="row-add" Command="{Binding AddPathEntryCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Path Data="M12 5v14 M5 12h14" />
+                  <TextBlock Text="添加文件夹" />
+                </StackPanel>
+              </Button>
             </StackPanel>
 
-            <StackPanel Spacing="6" IsVisible="{Binding ShowCommands}">
-              <TextBlock Text="命令（每行一条，格式：可执行文件|参数）" Classes="field-label" />
-              <TextBox Classes="field"
-                       Text="{Binding CommandsText}"
-                       AcceptsReturn="True"
-                       Height="110"
-                       TextWrapping="NoWrap"
-                       FontFamily="{DynamicResource NxMonoFontFamily}" />
+            <StackPanel Spacing="8" IsVisible="{Binding ShowCommands}">
+              <TextBlock Text="命令列表（按顺序执行）" Classes="field-label" />
+              <ItemsControl ItemsSource="{Binding CommandEntries}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Classes="entry-card" Margin="0,0,0,6">
+                      <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="*,8,Auto,6,Auto">
+                          <TextBox Classes="field"
+                                   Text="{Binding Executable}"
+                                   Watermark="可执行文件，例如 powershell.exe" />
+                          <Button Grid.Column="2"
+                                  Classes="plain"
+                                  Content="浏览…"
+                                  Click="OnBrowseCommandEntry" />
+                          <Button Grid.Column="4"
+                                  Classes="row-delete"
+                                  Click="OnRemoveCommandEntry"
+                                  ToolTip.Tip="移除">
+                            <Path Data="M6 6l12 12 M18 6L6 18" />
+                          </Button>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBox Classes="field"
+                                   Text="{Binding Arguments}"
+                                   Watermark="参数（可选），例如 -File &quot;build.ps1&quot;" />
+                          <StackPanel Grid.Column="1"
+                                      Orientation="Horizontal"
+                                      Spacing="6"
+                                      Margin="8,0,0,0"
+                                      VerticalAlignment="Center">
+                            <Button Classes="plain"
+                                    Content="+ 文件"
+                                    Click="OnAppendCommandFiles"
+                                    ToolTip.Tip="选择文件并追加路径" />
+                            <Button Classes="plain"
+                                    Content="+ 文件夹"
+                                    Click="OnAppendCommandFolders"
+                                    ToolTip.Tip="选择文件夹并追加路径" />
+                          </StackPanel>
+                        </Grid>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="row-add" Command="{Binding AddCommandEntryCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Path Data="M12 5v14 M5 12h14" />
+                  <TextBlock Text="添加命令" />
+                </StackPanel>
+              </Button>
             </StackPanel>
 
             <StackPanel Spacing="10" IsVisible="{Binding ShowUrlOptions}">

@@ -419,6 +419,73 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public ItemViewModel? FindItem(string id) =>
         _allItems.FirstOrDefault(item => item.Id == id);
 
+    /// <summary>只刷新某个条目的子条目面板，避免编辑 / 删除子条目后整页重建、面板收起。</summary>
+    private void RefreshChildrenOf(string parentId)
+    {
+        var parent = _allItems.FirstOrDefault(item => item.Id == parentId);
+
+        if (parent is null)
+        {
+            LoadItems();
+            return;
+        }
+
+        parent.LoadChildren();
+        NotifyItemsChanged();
+    }
+
+    /// <summary>在资源管理器中定位条目目标（文件选中、文件夹打开）。</summary>
+    public void OpenContainingFolder(ItemViewModel item)
+    {
+        var target = item.Model.Action.Target?.Trim().Trim('"');
+
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            SetStatus($"{item.Title}：没有可定位的路径", true);
+            return;
+        }
+
+        try
+        {
+            string arguments;
+
+            if (File.Exists(target))
+            {
+                arguments = $"/select,\"{target}\"";
+            }
+            else if (Directory.Exists(target))
+            {
+                arguments = $"\"{target}\"";
+            }
+            else
+            {
+                var directory = Path.GetDirectoryName(target);
+
+                if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
+                {
+                    SetStatus($"找不到「{target}」所在目录", true);
+                    return;
+                }
+
+                arguments = $"\"{directory}\"";
+            }
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = arguments,
+                UseShellExecute = true
+            });
+
+            SetStatusMessage($"已打开：{Path.GetFileName(target)} 所在目录");
+        }
+        catch (Exception ex)
+        {
+            Diag.Log($"打开所在目录失败：{ex.Message}");
+            SetStatus($"打开所在目录失败：{ex.Message}", true);
+        }
+    }
+
     [RelayCommand]
     private async Task NewGroupAsync()
     {
@@ -534,7 +601,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
 
             _store.SaveItems();
-            LoadItems();
+
+            if (!string.IsNullOrWhiteSpace(edited.ParentId))
+            {
+                RefreshChildrenOf(edited.ParentId);
+            }
+            else
+            {
+                LoadItems();
+            }
         }
         catch (Exception ex)
         {
@@ -565,6 +640,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
             _store.SaveItems();
             _store.SaveGroups();
+
+            if (!string.IsNullOrWhiteSpace(item.Model.ParentId))
+            {
+                RefreshChildrenOf(item.Model.ParentId);
+                return;
+            }
+
             ReloadGroups();
             SelectedGroup = Groups.FirstOrDefault(g => g.Id == SelectedGroup?.Id) ?? Groups.FirstOrDefault();
         }
@@ -599,7 +681,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
             _store.Items.Add(edited);
             _store.SaveItems();
-            LoadItems();
+            RefreshChildrenOf(parent.Id);
         }
         catch (Exception ex)
         {
@@ -922,25 +1004,31 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private async Task RenameWorkflowAsync()
+    private async Task EditWorkflowAsync()
     {
         if (SelectedWorkflow is null)
         {
             return;
         }
 
-        var workflow = SelectedWorkflow;
-        var name = await _dialogs.PromptTextAsync("重命名流程", "流程名称", workflow.Name);
+        var edited = await _dialogs.EditWorkflowAsync(SelectedWorkflow.Model);
 
-        if (string.IsNullOrWhiteSpace(name))
+        if (edited is null)
         {
             return;
         }
 
-        workflow.Model.Name = name.Trim();
+        var index = _store.Workflows.FindIndex(candidate => candidate.Id == edited.Id);
+
+        if (index >= 0)
+        {
+            _store.Workflows[index] = edited;
+        }
+
         SaveWorkflows();
         ReloadWorkflows();
-        SelectedWorkflow = Workflows.FirstOrDefault(candidate => candidate.Id == workflow.Id);
+        SelectedWorkflow = Workflows.FirstOrDefault(candidate => candidate.Id == edited.Id);
+        SetStatusMessage("流程已更新");
     }
 
     [RelayCommand]

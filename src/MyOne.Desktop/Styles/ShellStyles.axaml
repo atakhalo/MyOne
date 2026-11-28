@@ -483,46 +483,56 @@
     <Setter Property="Height" Value="20" />
   </Style>
 
-  <Style Selector="Button.sub-badge">
-    <Setter Property="Width" Value="18" />
-    <Setter Property="Height" Value="18" />
+  <!-- 磁贴底部的子条目展开条：整条都是点击区，箭头居中 -->
+  <Style Selector="Button.sub-strip">
+    <Setter Property="Height" Value="20" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="Background" Value="#1FFFFFFF" />
+    <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="CornerRadius" Value="0,0,10,10" />
     <Setter Property="Cursor" Value="Hand" />
-    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="VerticalAlignment" Value="Bottom" />
-    <Setter Property="Margin" Value="0,0,7,7" />
+    <Setter Property="Margin" Value="1,0,1,1" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="bg"
                 Background="{TemplateBinding Background}"
-                CornerRadius="{TemplateBinding CornerRadius}"
-                Width="{TemplateBinding Width}"
-                Height="{TemplateBinding Height}">
-          <ContentPresenter Content="{TemplateBinding Content}"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center" />
+                CornerRadius="{TemplateBinding CornerRadius}">
+          <Panel>
+            <Border Name="line"
+                    Height="1"
+                    VerticalAlignment="Top"
+                    Background="#10FFFFFF" />
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+          </Panel>
         </Border>
       </ControlTemplate>
     </Setter>
   </Style>
 
-  <Style Selector="Button.sub-badge:pointerover /template/ Border#bg">
-    <Setter Property="Background" Value="#2A3140" />
+  <Style Selector="Button.sub-strip:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="#14FFFFFF" />
   </Style>
 
-  <Style Selector="Button.sub-badge:pointerover">
-    <Setter Property="Foreground" Value="{DynamicResource NxText}" />
+  <Style Selector="Button.sub-strip:pointerover /template/ Border#line">
+    <Setter Property="Background" Value="#26FFFFFF" />
   </Style>
 
-  <Style Selector="Button.sub-badge Path">
+  <Style Selector="Button.sub-strip Path">
     <Setter Property="Stroke" Value="{DynamicResource NxText2}" />
     <Setter Property="StrokeThickness" Value="1.6" />
-    <Setter Property="Width" Value="8" />
-    <Setter Property="Height" Value="8" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="Width" Value="10" />
+    <Setter Property="Height" Value="10" />
     <Setter Property="Stretch" Value="Uniform" />
+  </Style>
+
+  <Style Selector="Button.sub-strip:pointerover Path">
+    <Setter Property="Stroke" Value="{DynamicResource NxText}" />
   </Style>
 
   <!-- ========== 流程步骤编辑器 ========== -->
@@ -649,6 +659,107 @@
     <Setter Property="Padding" Value="0" />
   </Style>
 
+  <!-- 路径 / 命令列表的行与添加入口 -->
+  <Style Selector="Border.entry-card">
+    <Setter Property="Background" Value="#0B0E13" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NxStroke}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="8" />
+  </Style>
+
+  <Style Selector="Button.row-add">
+    <Setter Property="Height" Value="30" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource NxText2}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NxStroke}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="bg"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}"
+                Height="{TemplateBinding Height}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="Button.row-add:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource NxHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NxStrokeHover}" />
+  </Style>
+
+  <Style Selector="Button.row-add:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource NxText}" />
+  </Style>
+
+  <Style Selector="Button.row-add Path">
+    <Setter Property="Stroke" Value="{DynamicResource NxText3}" />
+    <Setter Property="StrokeThickness" Value="1.6" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="Width" Value="9" />
+    <Setter Property="Height" Value="9" />
+    <Setter Property="Stretch" Value="Uniform" />
+  </Style>
+
+  <Style Selector="Button.row-add:pointerover Path">
+    <Setter Property="Stroke" Value="{DynamicResource NxAccent}" />
+  </Style>
+
+  <Style Selector="Button.row-delete">
+    <Setter Property="Width" Value="30" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="bg"
+                Background="{TemplateBinding Background}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Width="{TemplateBinding Width}"
+                Height="{TemplateBinding Height}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="Button.row-delete:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="#33F0716F" />
+  </Style>
+
+  <Style Selector="Button.row-delete Path">
+    <Setter Property="Stroke" Value="{DynamicResource NxText3}" />
+    <Setter Property="StrokeThickness" Value="1.4" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="Width" Value="9" />
+    <Setter Property="Height" Value="9" />
+    <Setter Property="Stretch" Value="Uniform" />
+  </Style>
+
+  <Style Selector="Button.row-delete:pointerover Path">
+    <Setter Property="Stroke" Value="{DynamicResource NxDanger}" />
+  </Style>
+
   <Style Selector="ListBox.type-grid ListBoxItem">
     <Setter Property="Padding" Value="0" />
     <Setter Property="Margin" Value="0,0,6,6" />
@@ -766,10 +877,89 @@
     <Setter Property="Foreground" Value="{DynamicResource NxText2}" />
   </Style>
 
+  <!-- 条目面板头部：类型图标 + 标题 + 子条目数 + 添加 -->
+  <Style Selector="Border.panel-head-icon">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Path.panel-head-glyph">
+    <Setter Property="StrokeThickness" Value="1.4" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="Stretch" Value="Uniform" />
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+  </Style>
+
+  <Style Selector="TextBlock.panel-head-title">
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource NxText}" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+
+  <Style Selector="TextBlock.panel-head-meta">
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="Foreground" Value="{DynamicResource NxText3}" />
+  </Style>
+
+  <Style Selector="Button.panel-add">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="bg"
+                Background="{TemplateBinding Background}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Width="{TemplateBinding Width}"
+                Height="{TemplateBinding Height}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="Button.panel-add:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource NxHover}" />
+  </Style>
+
+  <Style Selector="Button.panel-add Path">
+    <Setter Property="Stroke" Value="{DynamicResource NxText3}" />
+    <Setter Property="StrokeThickness" Value="1.6" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="Width" Value="10" />
+    <Setter Property="Height" Value="10" />
+    <Setter Property="Stretch" Value="Uniform" />
+  </Style>
+
+  <Style Selector="Button.panel-add:pointerover Path">
+    <Setter Property="Stroke" Value="{DynamicResource NxText}" />
+  </Style>
+
+  <Style Selector="Border.panel-note-box">
+    <Setter Property="Background" Value="#0DFFFFFF" />
+    <Setter Property="BorderBrush" Value="#0DFFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="9,6" />
+  </Style>
+
   <Style Selector="Button.child-tile">
     <Setter Property="Width" Value="80" />
     <Setter Property="Height" Value="64" />
     <Setter Property="Margin" Value="0,0,0,8" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="Background" Value="{DynamicResource NxChildTileGradient}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NxStroke}" />

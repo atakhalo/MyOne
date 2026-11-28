@@ -25,6 +25,12 @@ public sealed class DialogService : IDialogService
         return await window.ShowDialog<WorkflowStep?>(Owner);
     }
 
+    public async Task<Workflow?> EditWorkflowAsync(Workflow workflow)
+    {
+        var window = new WorkflowEditorWindow(workflow);
+        return await window.ShowDialog<Workflow?>(Owner);
+    }
+
     public async Task<AppSettings?> EditSettingsAsync(AppSettings current, string dataDirectory)
     {
         var window = new SettingsWindow(current, dataDirectory);

@@ -89,6 +89,11 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
 
     public bool IsLast => _index == _workflow.Model.Steps.Count - 1;
 
+    /// <summary>是否可以上移 / 下移（首末项禁用按钮）。</summary>
+    public bool CanMoveUp => _index > 0;
+
+    public bool CanMoveDown => _index < _workflow.Model.Steps.Count - 1;
+
     public bool ShowRail => !IsNote && !IsLast;
 
     public string RunLabel => IsDone ? "重跑" : "运行";

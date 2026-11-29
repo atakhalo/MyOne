@@ -49,12 +49,26 @@ public sealed class ActionExecutor
             return ExecutionResult.Fail("未设置程序路径");
         }
 
+        var target = action.Target.Trim().Trim('"');
+        if (target.Length == 0)
+        {
+            return ExecutionResult.Fail("未设置程序路径");
+        }
+
+        // 只对「看起来是路径」的目标做存在性检查；像 notepad 这样的纯命令名交给 Shell 按 PATH 解析。
+        if (LooksLikePath(target) && !File.Exists(target))
+        {
+            return ExecutionResult.Fail($"程序不存在：{target}");
+        }
+
         var startInfo = new ProcessStartInfo
         {
-            FileName = action.Target,
+            FileName = target,
             Arguments = action.Arguments,
             UseShellExecute = true,
-            WorkingDirectory = action.WorkingDirectory ?? string.Empty
+            // 未配置工作目录时回退到程序所在目录：.bat / .cmd 常依赖同目录下的文件，
+            // 若继承 MyOne 自身的当前目录，会找不到同目录脚本而瞬间退出。
+            WorkingDirectory = ResolveWorkingDirectory(action.WorkingDirectory, target)
         };
 
         if (action.RunAsAdmin)
@@ -65,6 +79,11 @@ public sealed class ActionExecutor
         Process.Start(startInfo);
         return ExecutionResult.Ok(action.RunAsAdmin ? "已以管理员身份启动" : "已启动");
     }
+
+    /// <summary>含目录分隔符或盘符的目标按路径处理，纯命令名交给 Shell 解析。</summary>
+    private static bool LooksLikePath(string target) =>
+        target.Contains('\\') || target.Contains('/') ||
+        (target.Length >= 2 && target[1] == ':');
 
     private static async Task<ExecutionResult> RunScriptAsync(
         ActionDefinition action,

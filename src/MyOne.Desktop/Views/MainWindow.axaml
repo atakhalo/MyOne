@@ -8,7 +8,6 @@
         MinWidth="900"
         MinHeight="600"
         WindowStartupLocation="CenterScreen"
-        WindowState="Maximized"
         SystemDecorations="None"
         Classes="shell"
         Background="{DynamicResource NxWindowBase}"

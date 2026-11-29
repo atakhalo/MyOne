@@ -27,10 +27,40 @@ public partial class MainWindow : Window
         AddHandler(PointerPressedEvent, OnWindowPointerPressed, RoutingStrategies.Tunnel);
 
         WatchTask(viewModel.ActiveTask);
+
+        // 首次显示前尽量先摆成铺满；Screens 尚不可用时由 OnOpened 兜底。
+        ApplyFullscreenBounds();
     }
 
     /// <summary>托盘是否可用；不可用时关闭按钮改为真正退出。</summary>
     public bool TrayAvailable { get; set; } = true;
+
+    /// <summary>是否处于铺满模式：占满工作区，替代无边框窗口的系统最大化。</summary>
+    private bool _isFullscreen = true;
+
+    /// <summary>任务栏自动隐藏时露出的显示触发条高度（物理像素），窗口需要让出它。</summary>
+    private const int TaskbarTriggerPixels = 2;
+
+    /// <summary>
+    /// 无边框窗口使用系统最大化会盖住任务栏及其自动隐藏触发条，导致鼠标移到底部也唤不出任务栏。
+    /// 这里改为铺满工作区；任务栏自动隐藏时（工作区=整屏）再让出底部触发条。
+    /// </summary>
+    private void ApplyFullscreenBounds()
+    {
+        var screen = Screens?.ScreenFromWindow(this) ?? Screens?.Primary;
+        if (screen is null)
+        {
+            return;
+        }
+
+        var area = screen.WorkingArea;
+        var scaling = screen.Scaling <= 0 ? 1 : screen.Scaling;
+        var reserve = area.Height >= screen.Bounds.Height ? TaskbarTriggerPixels : 0;
+
+        Position = new PixelPoint(area.X, area.Y);
+        Width = area.Width / scaling;
+        Height = Math.Max(MinHeight, (area.Height - reserve) / scaling);
+    }
 
     public void ShowAndActivate()
     {
@@ -39,6 +69,11 @@ public partial class MainWindow : Window
         if (WindowState == WindowState.Minimized)
         {
             WindowState = WindowState.Normal;
+        }
+
+        if (_isFullscreen)
+        {
+            ApplyFullscreenBounds();
         }
 
         Activate();
@@ -58,23 +93,32 @@ public partial class MainWindow : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+        ApplyFullscreenBounds();
         UpdateWindowStateVisuals();
-        SizeChanged += (_, _) => UpdateWindowStateVisuals();
     }
 
     private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == WindowStateProperty)
+        if (e.Property != WindowStateProperty)
         {
-            UpdateWindowStateVisuals();
+            return;
         }
+
+        if (WindowState == WindowState.Maximized)
+        {
+            // 系统快捷键（Win+Up 等）会产生系统最大化，无边框窗口这时会覆盖任务栏；统一退回铺满模式。
+            WindowState = WindowState.Normal;
+            _isFullscreen = true;
+            ApplyFullscreenBounds();
+        }
+
+        UpdateWindowStateVisuals();
     }
 
     private void UpdateWindowStateVisuals()
     {
-        var maximized = WindowState == WindowState.Maximized;
-        MaximizeGlyph.IsVisible = !maximized;
-        RestoreGlyph.IsVisible = maximized;
+        MaximizeGlyph.IsVisible = !_isFullscreen;
+        RestoreGlyph.IsVisible = _isFullscreen;
     }
 
     private void OnTitleBarDoubleTapped(object? sender, TappedEventArgs e) => ToggleMaximize();
@@ -83,10 +127,38 @@ public partial class MainWindow : Window
 
     private void ToggleMaximize()
     {
-        WindowState = WindowState == WindowState.Maximized
-            ? WindowState.Normal
-            : WindowState.Maximized;
+        if (_isFullscreen)
+        {
+            EnterWindowed();
+        }
+        else
+        {
+            _isFullscreen = true;
+            ApplyFullscreenBounds();
+        }
+
         UpdateWindowStateVisuals();
+    }
+
+    private void EnterWindowed()
+    {
+        _isFullscreen = false;
+
+        const double width = 1200;
+        const double height = 900;
+        var screen = Screens?.ScreenFromWindow(this) ?? Screens?.Primary;
+        var scaling = screen is null || screen.Scaling <= 0 ? 1 : screen.Scaling;
+
+        Width = width;
+        Height = height;
+
+        if (screen is not null)
+        {
+            var area = screen.WorkingArea;
+            Position = new PixelPoint(
+                area.X + Math.Max(0, (area.Width - (int)Math.Round(width * scaling)) / 2),
+                area.Y + Math.Max(0, (area.Height - (int)Math.Round(height * scaling)) / 2));
+        }
     }
 
     private void WatchTask(TaskViewModel? task)
@@ -124,6 +196,12 @@ public partial class MainWindow : Window
 
     private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        // 铺满时不拖动窗口，避免把窗口拖离铺满位置；双击标题栏仍走 ToggleMaximize。
+        if (_isFullscreen)
+        {
+            return;
+        }
+
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             BeginMoveDrag(e);
@@ -137,7 +215,7 @@ public partial class MainWindow : Window
     /// <summary>无边框窗口需要自行处理边缘拖拽改变大小。</summary>
     private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (WindowState == WindowState.Maximized ||
+        if (_isFullscreen ||
             !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             return;

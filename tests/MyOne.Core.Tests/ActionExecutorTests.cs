@@ -197,6 +197,83 @@ public sealed class ActionExecutorTests : IDisposable
         Assert.Contains(systemDirectory, result.Output, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task Executable_DefaultWorkingDirectory_IsTargetFolder()
+    {
+        var programs = Path.Combine(_root, "programs");
+        Directory.CreateDirectory(programs);
+        var program = Path.Combine(programs, "cwd.cmd");
+        var marker = Path.Combine(_root, "cwd-marker.txt");
+
+        // 模拟 webui-user.bat 这类依赖「当前目录」找同目录文件的脚本。
+        await File.WriteAllTextAsync(program, $"@echo off\r\necho %CD%>\"{marker}\"\r\n");
+
+        var executor = new ActionExecutor(_root);
+        var item = new Item
+        {
+            Action = new ActionDefinition
+            {
+                Type = ActionType.Executable,
+                Target = program
+            }
+        };
+
+        var result = await executor.ExecuteAsync(item, null, CancellationToken.None);
+
+        Assert.True(result.Success, result.Message);
+
+        var observed = await WaitForTextAsync(marker, TimeSpan.FromSeconds(20));
+        Assert.Equal(programs, observed.Trim(), ignoreCase: true);
+    }
+
+    [Fact]
+    public async Task Executable_MissingTarget_ReturnsFailure()
+    {
+        var executor = new ActionExecutor(_root);
+        var item = new Item
+        {
+            Action = new ActionDefinition
+            {
+                Type = ActionType.Executable,
+                Target = Path.Combine(_root, "missing", "nope.exe")
+            }
+        };
+
+        var result = await executor.ExecuteAsync(item, null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("不存在", result.Message);
+    }
+
+    /// <summary>等待 Shell 拉起的进程把内容写进文件（UseShellExecute 无法直接等待退出）。</summary>
+    private static async Task<string> WaitForTextAsync(string path, TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+
+        while (DateTime.UtcNow < deadline)
+        {
+            if (File.Exists(path))
+            {
+                try
+                {
+                    var text = await File.ReadAllTextAsync(path);
+                    if (text.Length > 0)
+                    {
+                        return text;
+                    }
+                }
+                catch (IOException)
+                {
+                    // 文件仍被写入，稍后重试。
+                }
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException($"等待文件内容超时：{path}");
+    }
+
     public void Dispose()
     {
         try

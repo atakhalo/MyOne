@@ -1,10 +1,14 @@
 using System.ComponentModel;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
+using MyOne.Core;
 using MyOne.Desktop.ViewModels;
 
 namespace MyOne.Desktop.Views;
@@ -27,40 +31,10 @@ public partial class MainWindow : Window
         AddHandler(PointerPressedEvent, OnWindowPointerPressed, RoutingStrategies.Tunnel);
 
         WatchTask(viewModel.ActiveTask);
-
-        // 首次显示前尽量先摆成铺满；Screens 尚不可用时由 OnOpened 兜底。
-        ApplyFullscreenBounds();
     }
 
     /// <summary>托盘是否可用；不可用时关闭按钮改为真正退出。</summary>
     public bool TrayAvailable { get; set; } = true;
-
-    /// <summary>是否处于铺满模式：占满工作区，替代无边框窗口的系统最大化。</summary>
-    private bool _isFullscreen = true;
-
-    /// <summary>任务栏自动隐藏时露出的显示触发条高度（物理像素），窗口需要让出它。</summary>
-    private const int TaskbarTriggerPixels = 2;
-
-    /// <summary>
-    /// 无边框窗口使用系统最大化会盖住任务栏及其自动隐藏触发条，导致鼠标移到底部也唤不出任务栏。
-    /// 这里改为铺满工作区；任务栏自动隐藏时（工作区=整屏）再让出底部触发条。
-    /// </summary>
-    private void ApplyFullscreenBounds()
-    {
-        var screen = Screens?.ScreenFromWindow(this) ?? Screens?.Primary;
-        if (screen is null)
-        {
-            return;
-        }
-
-        var area = screen.WorkingArea;
-        var scaling = screen.Scaling <= 0 ? 1 : screen.Scaling;
-        var reserve = area.Height >= screen.Bounds.Height ? TaskbarTriggerPixels : 0;
-
-        Position = new PixelPoint(area.X, area.Y);
-        Width = area.Width / scaling;
-        Height = Math.Max(MinHeight, (area.Height - reserve) / scaling);
-    }
 
     public void ShowAndActivate()
     {
@@ -69,11 +43,6 @@ public partial class MainWindow : Window
         if (WindowState == WindowState.Minimized)
         {
             WindowState = WindowState.Normal;
-        }
-
-        if (_isFullscreen)
-        {
-            ApplyFullscreenBounds();
         }
 
         Activate();
@@ -93,32 +62,114 @@ public partial class MainWindow : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        ApplyFullscreenBounds();
         UpdateWindowStateVisuals();
+        RegisterWndProcHook();
     }
 
     private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property != WindowStateProperty)
+        if (e.Property == WindowStateProperty)
         {
-            return;
+            UpdateWindowStateVisuals();
         }
-
-        if (WindowState == WindowState.Maximized)
-        {
-            // 系统快捷键（Win+Up 等）会产生系统最大化，无边框窗口这时会覆盖任务栏；统一退回铺满模式。
-            WindowState = WindowState.Normal;
-            _isFullscreen = true;
-            ApplyFullscreenBounds();
-        }
-
-        UpdateWindowStateVisuals();
     }
 
     private void UpdateWindowStateVisuals()
     {
-        MaximizeGlyph.IsVisible = !_isFullscreen;
-        RestoreGlyph.IsVisible = _isFullscreen;
+        var maximized = WindowState == WindowState.Maximized;
+        MaximizeGlyph.IsVisible = !maximized;
+        RestoreGlyph.IsVisible = maximized;
+    }
+
+    private const uint WmNcCalcSize = 0x0083;
+
+    private bool _wndProcHookRegistered;
+
+    /// <summary>
+    /// 扩展客户区让窗口最大化时客户区覆盖到屏幕外（含屏幕底部的任务栏隐藏触发条），任务栏就唤不出来。
+    /// 这里挂 Win32 消息钩子，在 WM_NCCALCSIZE 中把最大化客户区改为显示器工作区（任务栏自动隐藏时
+    /// 再让开底部 2px 触发条），客户区与浏览器最大化一致；圆角和边框仍在窗口外扩部分（屏幕外）。
+    /// </summary>
+    private void RegisterWndProcHook()
+    {
+        if (_wndProcHookRegistered)
+        {
+            return;
+        }
+
+        var add = typeof(Win32Properties).GetMethod(
+            nameof(Win32Properties.AddWndProcHookCallback),
+            BindingFlags.Public | BindingFlags.Static);
+
+        var target = typeof(MainWindow).GetMethod(
+            nameof(OnWndProcHook),
+            BindingFlags.NonPublic | BindingFlags.Instance);
+
+        if (add is null || target is null)
+        {
+            Diag.Log("主窗口消息钩子注册失败：Avalonia Win32 API 不可用。");
+            return;
+        }
+
+        var hookType = add.GetParameters()[1].ParameterType;
+        var hook = Delegate.CreateDelegate(hookType, this, target, throwOnBindFailure: false);
+
+        if (hook is null)
+        {
+            Diag.Log("主窗口消息钩子注册失败：回调签名不匹配。");
+            return;
+        }
+
+        add.Invoke(null, [this, hook]);
+        _wndProcHookRegistered = true;
+
+        // 钩子注册晚于窗口首次 WM_NCCALCSIZE，主动让系统重算一次客户区。
+        var handle = TryGetPlatformHandle()?.Handle;
+
+        if (handle is not null && handle.Value != IntPtr.Zero)
+        {
+            NativeMethods.SetWindowPos(
+                handle.Value,
+                IntPtr.Zero,
+                0,
+                0,
+                0,
+                0,
+                NativeMethods.SwpNoMove | NativeMethods.SwpNoSize | NativeMethods.SwpNoZOrder |
+                NativeMethods.SwpNoActivate | NativeMethods.SwpFrameChanged);
+        }
+    }
+
+    private IntPtr OnWndProcHook(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg != WmNcCalcSize || wParam == IntPtr.Zero || !NativeMethods.IsZoomed(hwnd))
+        {
+            return IntPtr.Zero;
+        }
+
+        var monitor = NativeMethods.MonitorFromWindow(hwnd, NativeMethods.MonitorDefaultToNearest);
+        var info = new NativeMethods.MonitorInfo { Size = Marshal.SizeOf<NativeMethods.MonitorInfo>() };
+
+        if (!NativeMethods.GetMonitorInfo(monitor, ref info))
+        {
+            return IntPtr.Zero;
+        }
+
+        var work = info.Work;
+
+        // 任务栏自动隐藏时工作区等于整屏，底部露出的 2px 触发条若被客户区盖住，任务栏就唤不出来。
+        if (work.Bottom - work.Top >= info.Monitor.Bottom - info.Monitor.Top)
+        {
+            work.Bottom -= 2;
+        }
+
+        Marshal.WriteInt32(lParam, 0, work.Left);
+        Marshal.WriteInt32(lParam, 4, work.Top);
+        Marshal.WriteInt32(lParam, 8, work.Right);
+        Marshal.WriteInt32(lParam, 12, work.Bottom);
+
+        handled = true;
+        return IntPtr.Zero;
     }
 
     private void OnTitleBarDoubleTapped(object? sender, TappedEventArgs e) => ToggleMaximize();
@@ -127,38 +178,61 @@ public partial class MainWindow : Window
 
     private void ToggleMaximize()
     {
-        if (_isFullscreen)
-        {
-            EnterWindowed();
-        }
-        else
-        {
-            _isFullscreen = true;
-            ApplyFullscreenBounds();
-        }
-
+        WindowState = WindowState == WindowState.Maximized
+            ? WindowState.Normal
+            : WindowState.Maximized;
         UpdateWindowStateVisuals();
     }
 
-    private void EnterWindowed()
+    private static class NativeMethods
     {
-        _isFullscreen = false;
+        public const int MonitorDefaultToNearest = 2;
 
-        const double width = 1200;
-        const double height = 900;
-        var screen = Screens?.ScreenFromWindow(this) ?? Screens?.Primary;
-        var scaling = screen is null || screen.Scaling <= 0 ? 1 : screen.Scaling;
+        public const uint SwpNoSize = 0x0001;
+        public const uint SwpNoMove = 0x0002;
+        public const uint SwpNoZOrder = 0x0004;
+        public const uint SwpNoActivate = 0x0010;
+        public const uint SwpFrameChanged = 0x0020;
 
-        Width = width;
-        Height = height;
-
-        if (screen is not null)
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Rect
         {
-            var area = screen.WorkingArea;
-            Position = new PixelPoint(
-                area.X + Math.Max(0, (area.Width - (int)Math.Round(width * scaling)) / 2),
-                area.Y + Math.Max(0, (area.Height - (int)Math.Round(height * scaling)) / 2));
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
         }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MonitorInfo
+        {
+            public int Size;
+            public Rect Monitor;
+            public Rect Work;
+            public uint Flags;
+        }
+
+        [DllImport("user32.dll")]
+        public static extern bool GetWindowRect(IntPtr hWnd, out Rect rect);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
+
+        [DllImport("user32.dll")]
+        public static extern bool GetMonitorInfo(IntPtr hMonitor, ref MonitorInfo info);
+
+        [DllImport("user32.dll")]
+        public static extern bool IsZoomed(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        public static extern bool SetWindowPos(
+            IntPtr hWnd,
+            IntPtr hWndInsertAfter,
+            int x,
+            int y,
+            int cx,
+            int cy,
+            uint flags);
     }
 
     private void WatchTask(TaskViewModel? task)
@@ -196,12 +270,6 @@ public partial class MainWindow : Window
 
     private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        // 铺满时不拖动窗口，避免把窗口拖离铺满位置；双击标题栏仍走 ToggleMaximize。
-        if (_isFullscreen)
-        {
-            return;
-        }
-
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             BeginMoveDrag(e);
@@ -215,7 +283,7 @@ public partial class MainWindow : Window
     /// <summary>无边框窗口需要自行处理边缘拖拽改变大小。</summary>
     private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (_isFullscreen ||
+        if (WindowState == WindowState.Maximized ||
             !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             return;

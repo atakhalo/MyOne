@@ -8,12 +8,15 @@
         MinWidth="900"
         MinHeight="600"
         WindowStartupLocation="CenterScreen"
-        SystemDecorations="None"
+        WindowState="Maximized"
+        SystemDecorations="Full"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
         Classes="shell"
         Background="{DynamicResource NxWindowBase}"
         KeyDown="OnKeyDown"
         Closing="OnClosing">
-  <Grid RowDefinitions="48,*,30">
+  <Grid x:Name="RootLayout" RowDefinitions="48,*,30">
     <Border Grid.RowSpan="3"
             Background="{DynamicResource NxGlowLeft}"
             IsHitTestVisible="False" />

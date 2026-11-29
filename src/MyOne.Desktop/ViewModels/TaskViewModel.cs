@@ -24,7 +24,14 @@ public sealed partial class TaskViewModel : ObservableObject
         _flushTimer.Start();
     }
 
+    /// <summary>任务标识，用于输出标签的 AutomationId。</summary>
+    public string Id { get; } = Guid.NewGuid().ToString("N");
+
     public string Title { get; }
+
+    /// <summary>是否为输出面板当前查看的任务（标签高亮）。</summary>
+    [ObservableProperty]
+    private bool _isActive;
 
     /// <summary>完整输出文本，用于只读文本控件（支持选中与复制）。</summary>
     public string OutputText { get; private set; } = string.Empty;

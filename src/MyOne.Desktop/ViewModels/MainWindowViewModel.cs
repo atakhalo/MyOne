@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -14,6 +16,9 @@ namespace MyOne.Desktop.ViewModels;
 /// <summary>主窗口 ViewModel：组导航、条目卡片、执行与输出。</summary>
 public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
+    /// <summary>输出面板最多保留的任务标签数。</summary>
+    private const int MaxTasks = 20;
+
     private readonly DataStore _store;
     private readonly ActionExecutor _executor;
     private readonly IDialogService _dialogs;
@@ -24,6 +29,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _store = store;
         _executor = executor;
         _dialogs = dialogs;
+        Tasks.CollectionChanged += OnTasksCollectionChanged;
     }
 
     public ObservableCollection<GroupViewModel> Groups { get; } = [];
@@ -93,6 +99,147 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     partial void OnStatusMessageChanged(string value) =>
         OnPropertyChanged(nameof(StatusOrSummary));
+
+    // ===== 输出面板与任务标签 =====
+
+    public bool HasTasks => Tasks.Count > 0;
+
+    public int RunningTaskCount => Tasks.Count(task => task.IsRunning);
+
+    public bool HasRunningTasks => RunningTaskCount > 0;
+
+    public string RunningTaskText => $"{RunningTaskCount} 个任务运行中";
+
+    /// <summary>状态栏右侧提示：有任务时引导双击底部栏唤出输出面板。</summary>
+    public string StatusHint => HasTasks
+        ? "双击底栏查看输出 · Esc 收起"
+        : "Esc 隐藏 · 关闭到托盘 · 点击磁贴执行";
+
+    partial void OnActiveTaskChanged(TaskViewModel? value)
+    {
+        foreach (var task in Tasks)
+        {
+            task.IsActive = ReferenceEquals(task, value);
+        }
+    }
+
+    private void OnTasksCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.OldItems is not null)
+        {
+            foreach (TaskViewModel task in e.OldItems)
+            {
+                task.PropertyChanged -= OnTaskPropertyChanged;
+                task.IsActive = false;
+            }
+        }
+
+        if (e.NewItems is not null)
+        {
+            foreach (TaskViewModel task in e.NewItems)
+            {
+                task.PropertyChanged += OnTaskPropertyChanged;
+            }
+        }
+
+        NotifyTaskStats();
+    }
+
+    private void OnTaskPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(TaskViewModel.IsRunning) or nameof(TaskViewModel.IsFailed))
+        {
+            NotifyTaskStats();
+        }
+    }
+
+    private void NotifyTaskStats()
+    {
+        OnPropertyChanged(nameof(HasTasks));
+        OnPropertyChanged(nameof(RunningTaskCount));
+        OnPropertyChanged(nameof(HasRunningTasks));
+        OnPropertyChanged(nameof(RunningTaskText));
+        OnPropertyChanged(nameof(StatusHint));
+    }
+
+    /// <summary>新建任务并放到标签条最前面。</summary>
+    private TaskViewModel AddTask(string title)
+    {
+        var task = new TaskViewModel(title);
+        Tasks.Insert(0, task);
+        TrimTasks();
+        ActiveTask = task;
+        return task;
+    }
+
+    /// <summary>只淘汰已结束的标签，避免删掉正在输出的任务。</summary>
+    private void TrimTasks()
+    {
+        while (Tasks.Count > MaxTasks)
+        {
+            var victim = Tasks.LastOrDefault(task =>
+                !task.IsRunning && !ReferenceEquals(task, ActiveTask));
+
+            if (victim is null)
+            {
+                return;
+            }
+
+            Tasks.Remove(victim);
+        }
+    }
+
+    /// <summary>唤出输出面板：优先切到运行中的任务。</summary>
+    public void ShowOutput()
+    {
+        if (Tasks.Count == 0)
+        {
+            return;
+        }
+
+        ActiveTask = Tasks.FirstOrDefault(task => task.IsRunning) ?? ActiveTask ?? Tasks[0];
+        IsOutputVisible = true;
+    }
+
+    /// <summary>切换输出标签。</summary>
+    public void SelectTask(TaskViewModel task)
+    {
+        if (!Tasks.Contains(task))
+        {
+            return;
+        }
+
+        ActiveTask = task;
+        IsOutputVisible = true;
+    }
+
+    /// <summary>关闭一个已结束的任务标签；运行中的任务不允许关闭。</summary>
+    public void CloseTask(TaskViewModel task)
+    {
+        if (task.IsRunning || !Tasks.Contains(task))
+        {
+            return;
+        }
+
+        var wasActive = ReferenceEquals(ActiveTask, task);
+
+        if (wasActive)
+        {
+            ActiveTask = null;
+        }
+
+        Tasks.Remove(task);
+
+        if (wasActive)
+        {
+            ActiveTask = Tasks.FirstOrDefault(candidate => candidate.IsRunning) ?? Tasks.FirstOrDefault();
+        }
+
+        if (Tasks.Count == 0)
+        {
+            IsOutputVisible = false;
+        }
+    }
 
     public string HotKeyHint => $"按 {_store.Settings.HotKey} 唤出";
 
@@ -249,6 +396,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         SelectedGroup?.RefreshCount();
     }
 
+    /// <summary>只有脚本、命令类动作会捕获输出，其余类型不生成输出任务。</summary>
+    private static bool ProducesOutput(ActionType type) =>
+        type is ActionType.Script or ActionType.Command or ActionType.CommandSet;
+
     public async Task RunItemAsync(ItemViewModel item)
     {
         if (item.IsRunning)
@@ -256,21 +407,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var task = new TaskViewModel(item.Title);
-        Tasks.Insert(0, task);
+        var task = ProducesOutput(item.Model.Action.Type) ? AddTask(item.Title) : null;
 
-        while (Tasks.Count > 20)
-        {
-            Tasks.RemoveAt(Tasks.Count - 1);
-        }
-
-        ActiveTask = task;
-
-        // 只有会产生输出的动作才展开输出面板，其余动作不打断当前视图。
-        var producesOutput = item.Model.Action.Type
-            is ActionType.Script or ActionType.Command or ActionType.CommandSet;
-
-        if (producesOutput)
+        // 不产生输出的动作（程序、文件夹、网址等）不建标签、不打断当前视图。
+        if (task is not null)
         {
             IsOutputVisible = true;
         }
@@ -282,26 +422,36 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         try
         {
-            var token = task.Cancellation.Token;
+            Action<string>? onOutput = null;
+
+            if (task is not null)
+            {
+                var captured = task;
+                onOutput = line => Dispatcher.UIThread.Post(() => captured.Append(line));
+            }
+
+            var token = task?.Cancellation.Token ?? CancellationToken.None;
             var result = await Task.Run(
-                () => _executor.ExecuteAsync(
-                    item.Model,
-                    line => Dispatcher.UIThread.Post(() => task.Append(line)),
-                    token),
+                () => _executor.ExecuteAsync(item.Model, onOutput, token),
                 token);
 
-            task.IsRunning = false;
-            task.Status = result.Message ?? (result.Success ? "完成" : "失败");
-            task.IsFailed = !result.Success;
+            var status = result.Message ?? (result.Success ? "完成" : "失败");
+
+            if (task is not null)
+            {
+                task.IsRunning = false;
+                task.Status = status;
+                task.IsFailed = !result.Success;
+            }
 
             item.IsFailed = !result.Success;
             item.StatusText = result.Success ? "已完成" : result.Message ?? "失败";
 
-            SetStatus($"{item.Title}：{task.Status}", !result.Success);
+            SetStatus($"{item.Title}：{status}", !result.Success);
 
             if (!result.Success && !string.IsNullOrWhiteSpace(result.Error))
             {
-                task.Append(result.Error);
+                task?.Append(result.Error);
             }
 
             if (result.Success)
@@ -311,19 +461,28 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException)
         {
-            task.IsRunning = false;
-            task.Status = "已取消";
-            task.IsFailed = true;
+            if (task is not null)
+            {
+                task.IsRunning = false;
+                task.Status = "已取消";
+                task.IsFailed = true;
+            }
+
             item.StatusText = "已取消";
             SetStatus($"{item.Title}：已取消", true);
         }
         catch (Exception ex)
         {
             Diag.Log($"执行任务异常：{ex}");
-            task.IsRunning = false;
-            task.Status = "执行出错";
-            task.IsFailed = true;
-            task.Append(ex.Message);
+
+            if (task is not null)
+            {
+                task.IsRunning = false;
+                task.Status = "执行出错";
+                task.IsFailed = true;
+                task.Append(ex.Message);
+            }
+
             item.IsFailed = true;
             item.StatusText = "出错";
             SetStatus($"{item.Title}：{ex.Message}", true);
@@ -331,7 +490,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         finally
         {
             item.IsRunning = false;
-            task.Complete();
+            task?.Complete();
         }
     }
 
@@ -749,26 +908,40 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         step.ClearOutput();
         step.SetStatus(StepStatus.Running);
 
-        var task = new TaskViewModel(step.Title);
-        Tasks.Insert(0, task);
+        var item = step.Model.Type == StepType.Item
+            ? _store.Items.FirstOrDefault(candidate => candidate.Id == step.Model.ItemId)
+            : null;
 
-        while (Tasks.Count > 20)
+        // 脚本 / 脚本文件步骤一定有输出；调用条目则按条目动作类型判断。
+        var producesOutput = step.Model.Type is StepType.Script or StepType.ScriptFile ||
+                             (item is not null && ProducesOutput(item.Action.Type));
+
+        var task = producesOutput ? AddTask(step.Title) : null;
+
+        if (task is not null)
         {
-            Tasks.RemoveAt(Tasks.Count - 1);
+            IsOutputVisible = true;
         }
-
-        ActiveTask = task;
-        IsOutputVisible = true;
 
         try
         {
-            var token = task.Cancellation.Token;
+            Action<string>? onOutput = null;
+
+            if (task is not null)
+            {
+                var captured = task;
+                onOutput = line => Dispatcher.UIThread.Post(() =>
+                {
+                    captured.Append(line);
+                    step.AppendOutput(line);
+                });
+            }
+
+            var token = task?.Cancellation.Token ?? CancellationToken.None;
             ExecutionResult result;
 
             if (step.Model.Type == StepType.Item)
             {
-                var item = _store.Items.FirstOrDefault(candidate => candidate.Id == step.Model.ItemId);
-
                 if (item is null)
                 {
                     step.SetStatus(StepStatus.Failed);
@@ -777,14 +950,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 }
 
                 result = await Task.Run(
-                    () => _executor.ExecuteAsync(
-                        item,
-                        line => Dispatcher.UIThread.Post(() =>
-                        {
-                            task.Append(line);
-                            step.AppendOutput(line);
-                        }),
-                        token),
+                    () => _executor.ExecuteAsync(item, onOutput, token),
                     token);
             }
             else
@@ -807,39 +973,54 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 };
 
                 result = await Task.Run(
-                    () => _executor.ExecuteAsync(
-                        tempItem,
-                        line => Dispatcher.UIThread.Post(() =>
-                        {
-                            task.Append(line);
-                            step.AppendOutput(line);
-                        }),
-                        token),
+                    () => _executor.ExecuteAsync(tempItem, onOutput, token),
                     token);
             }
 
-            task.IsRunning = false;
-            task.Status = result.Message ?? (result.Success ? "完成" : "失败");
-            task.IsFailed = !result.Success;
+            var status = result.Message ?? (result.Success ? "完成" : "失败");
+
+            if (task is not null)
+            {
+                task.IsRunning = false;
+                task.Status = status;
+                task.IsFailed = !result.Success;
+            }
 
             step.SetStatus(result.Success ? StepStatus.Done : StepStatus.Failed);
             step.IsExpanded = true;
-            SetStatus($"{step.Title}：{task.Status}", !result.Success);
+            SetStatus($"{step.Title}：{status}", !result.Success);
 
             if (!string.IsNullOrWhiteSpace(result.Error))
             {
-                task.Append(result.Error);
+                task?.Append(result.Error);
                 step.AppendOutput(result.Error);
             }
         }
         catch (OperationCanceledException)
         {
             step.SetStatus(StepStatus.Pending);
+
+            if (task is not null)
+            {
+                task.IsRunning = false;
+                task.Status = "已取消";
+                task.IsFailed = true;
+            }
+
             SetStatus($"{step.Title}：已取消", true);
         }
         catch (Exception ex)
         {
             Diag.Log($"流程步骤执行失败：{ex}");
+
+            if (task is not null)
+            {
+                task.IsRunning = false;
+                task.Status = "执行出错";
+                task.IsFailed = true;
+                task.Append(ex.Message);
+            }
+
             step.SetStatus(StepStatus.Failed);
             step.AppendOutput(ex.Message);
             SetStatus($"{step.Title}：{ex.Message}", true);
@@ -847,7 +1028,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         finally
         {
             step.IsRunning = false;
-            task.Complete();
+            task?.Complete();
         }
     }
 

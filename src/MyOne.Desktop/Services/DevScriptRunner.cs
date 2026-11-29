@@ -14,7 +14,7 @@ using MyOne.Core;
 namespace MyOne.Desktop.Services;
 
 /// <summary>
-/// 开发者模式脚本：按顺序执行 click / wait / screenshot 步骤。
+/// 开发者模式脚本：按顺序执行 click / invoke / wait / screenshot 步骤。
 /// 截图直接渲染可视树，因此不需要窗口在前台，也能截到 Flyout 的 Popup。
 /// </summary>
 public static class DevScriptRunner
@@ -25,6 +25,9 @@ public static class DevScriptRunner
 
         /// <summary>AutomationId，按前缀匹配（如 children.）。</summary>
         public string? AutomationId { get; set; }
+
+        /// <summary>invoke 用：在控件 DataContext 上调用的无参公共方法。</summary>
+        public string? Method { get; set; }
 
         public string? Path { get; set; }
 
@@ -66,6 +69,18 @@ public static class DevScriptRunner
                     Click(control);
                     break;
 
+                case "invoke":
+                    var target = Find(window, step.AutomationId);
+                    if (target is null)
+                    {
+                        Diag.Log($"未找到控件：{step.AutomationId}");
+                        break;
+                    }
+
+                    lastClicked = target;
+                    Invoke(target, step.Method);
+                    break;
+
                 case "screenshot":
                     await Task.Delay(200);
                     Capture(window, step, lastClicked);
@@ -96,6 +111,48 @@ public static class DevScriptRunner
                 return !string.IsNullOrEmpty(id) &&
                        id.StartsWith(automationId, StringComparison.OrdinalIgnoreCase);
             });
+    }
+
+    /// <summary>
+    /// 在控件 DataContext 上调用无参公共方法：用于双击底栏、切换标签等无法用鼠标合成的交互，
+    /// 仍走 ViewModel 的同一段逻辑，不依赖窗口在前台。
+    /// </summary>
+    private static void Invoke(Control control, string? methodName)
+    {
+        if (string.IsNullOrWhiteSpace(methodName))
+        {
+            Diag.Log("invoke 未指定 method");
+            return;
+        }
+
+        var dataContext = control.DataContext;
+
+        if (dataContext is null)
+        {
+            Diag.Log($"invoke 目标没有 DataContext：{methodName}");
+            return;
+        }
+
+        var method = dataContext.GetType()
+            .GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .FirstOrDefault(candidate =>
+                candidate.Name == methodName && candidate.GetParameters().Length == 0);
+
+        if (method is null)
+        {
+            Diag.Log($"未找到方法：{dataContext.GetType().Name}.{methodName}");
+            return;
+        }
+
+        try
+        {
+            method.Invoke(dataContext, null);
+            Diag.Log($"已调用：{dataContext.GetType().Name}.{methodName}");
+        }
+        catch (Exception ex)
+        {
+            Diag.Log($"调用 {methodName} 失败：{ex}");
+        }
     }
 
     private static void Click(Control control)

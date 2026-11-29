@@ -263,7 +263,75 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(MainWindowViewModel.ActiveTask))
         {
             WatchTask(_viewModel.ActiveTask);
+            ScrollOutputToEnd();
         }
+        else if (e.PropertyName == nameof(MainWindowViewModel.IsOutputVisible) &&
+                 _viewModel.IsOutputVisible)
+        {
+            ScrollOutputToEnd();
+        }
+    }
+
+    /// <summary>切换标签或重新展开面板后，日志滚动到最新一行。</summary>
+    private void ScrollOutputToEnd() =>
+        Dispatcher.UIThread.Post(OutputScroll.ScrollToEnd, DispatcherPriority.Background);
+
+    /// <summary>切换任务标签；标签内的关闭按钮自行处理点击。</summary>
+    private void OnTaskChipTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Control source && source.FindAncestorOfType<Button>(includeSelf: true) is not null)
+        {
+            return;
+        }
+
+        if (sender is Control { DataContext: TaskViewModel task })
+        {
+            _viewModel.SelectTask(task);
+            e.Handled = true;
+        }
+    }
+
+    private void OnCloseTaskClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: TaskViewModel task })
+        {
+            _viewModel.CloseTask(task);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>任务标签过多时，滚轮横向滚动标签条。</summary>
+    private void OnTaskTabsPointerWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (sender is not ScrollViewer scroll || e.Delta.Y == 0)
+        {
+            return;
+        }
+
+        var maxOffset = Math.Max(0, scroll.Extent.Width - scroll.Viewport.Width);
+
+        if (maxOffset <= 0)
+        {
+            return;
+        }
+
+        scroll.Offset = new Vector(
+            Math.Clamp(scroll.Offset.X - e.Delta.Y * 48, 0, maxOffset),
+            0);
+
+        e.Handled = true;
+    }
+
+    /// <summary>底栏双击：唤出输出面板（有任务时），运行中优先切到运行中的任务。</summary>
+    private void OnStatusBarDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (!_viewModel.HasTasks)
+        {
+            return;
+        }
+
+        _viewModel.ShowOutput();
+        e.Handled = true;
     }
 
     private void OnSettingsChanged() => ApplyTheme(_viewModel.Settings.Theme);

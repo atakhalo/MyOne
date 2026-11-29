@@ -1127,10 +1127,117 @@
     <Setter Property="CornerRadius" Value="14" />
   </Style>
 
+  <!-- 输出面板任务标签 -->
+  <Style Selector="Border.task-chip">
+    <Setter Property="Background" Value="#0FFFFFFF" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NxStroke}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="Border.task-chip:pointerover">
+    <Setter Property="Background" Value="{DynamicResource NxHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NxStrokeHover}" />
+  </Style>
+
+  <Style Selector="Border.task-chip.active">
+    <Setter Property="Background" Value="{DynamicResource NxNavSelectedGradient}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NxAccentBorder}" />
+  </Style>
+
+  <Style Selector="Border.task-chip TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource NxText2}" />
+  </Style>
+
+  <Style Selector="Border.task-chip.active TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource NxText}" />
+  </Style>
+
+  <Style Selector="Border.task-dot">
+    <Setter Property="Width" Value="6" />
+    <Setter Property="Height" Value="6" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Background" Value="{DynamicResource NxSuccess}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.task-dot.running">
+    <Setter Property="Background" Value="{DynamicResource NxAccent}" />
+  </Style>
+
+  <Style Selector="Border.task-dot.failed">
+    <Setter Property="Background" Value="{DynamicResource NxDanger}" />
+  </Style>
+
+  <Style Selector="Button.chip-close">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="bg"
+                Background="{TemplateBinding Background}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Width="{TemplateBinding Width}"
+                Height="{TemplateBinding Height}">
+          <ContentPresenter Content="{TemplateBinding Content}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="Button.chip-close:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="#24FFFFFF" />
+  </Style>
+
+  <Style Selector="Button.chip-close Path">
+    <Setter Property="Stroke" Value="{DynamicResource NxText3}" />
+    <Setter Property="StrokeThickness" Value="1.5" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="Width" Value="8" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="Stretch" Value="Uniform" />
+  </Style>
+
+  <Style Selector="Button.chip-close:pointerover Path">
+    <Setter Property="Stroke" Value="{DynamicResource NxText}" />
+  </Style>
+
+  <Style Selector="Border.run-pill">
+    <Setter Property="Background" Value="#1A4CC38A" />
+    <Setter Property="BorderBrush" Value="#334CC38A" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Padding" Value="8,1" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.run-dot">
+    <Setter Property="Width" Value="5" />
+    <Setter Property="Height" Value="5" />
+    <Setter Property="CornerRadius" Value="2.5" />
+    <Setter Property="Background" Value="{DynamicResource NxSuccess}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
   <Style Selector="Border.statusbar">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="#0DFFFFFF" />
     <Setter Property="BorderThickness" Value="0,1,0,0" />
+  </Style>
+
+  <Style Selector="Border.statusbar.has-tasks">
+    <Setter Property="Cursor" Value="Hand" />
   </Style>
 
 </Styles>

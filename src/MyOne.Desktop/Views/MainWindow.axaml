@@ -706,42 +706,80 @@
           </ScrollViewer>
         </Grid>
 
-        <!-- 输出抽屉：只读，覆盖在内容上方 -->
+        <!-- 输出抽屉：多任务标签切换 + 只读日志，覆盖在内容上方 -->
         <Border Classes="output"
                 IsVisible="{Binding IsOutputVisible}"
                 Height="224"
                 Margin="32,0,32,14"
                 VerticalAlignment="Bottom">
           <Grid RowDefinitions="Auto,*">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="16,8,10,6">
-              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                <TextBlock Text="{Binding ActiveTask.Title}" FontWeight="SemiBold" FontSize="12.5" />
-                <Border Classes="status-pill">
-                  <TextBlock Text="{Binding ActiveTask.Status}" FontSize="10.5" />
-                </Border>
+            <Grid ColumnDefinitions="*,Auto" Margin="10,7,10,2">
+              <!-- 任务标签：点击切换；标签过多时滚轮横向滚动 -->
+              <ScrollViewer AutomationProperties.AutomationId="output.tasks"
+                            HorizontalScrollBarVisibility="Hidden"
+                            VerticalScrollBarVisibility="Disabled"
+                            PointerWheelChanged="OnTaskTabsPointerWheel">
+                <ItemsControl ItemsSource="{Binding Tasks}" HorizontalAlignment="Left">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" Spacing="6" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Classes="task-chip"
+                              Classes.active="{Binding IsActive}"
+                              AutomationProperties.AutomationId="{Binding Id, StringFormat='output.task.{0}'}"
+                              ToolTip.Tip="{Binding Status}"
+                              Tapped="OnTaskChipTapped">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="6"
+                                    VerticalAlignment="Center">
+                          <Border Classes="task-dot"
+                                  Classes.running="{Binding IsRunning}"
+                                  Classes.failed="{Binding IsFailed}" />
+                          <TextBlock Text="{Binding Title}"
+                                     MaxWidth="150"
+                                     FontSize="11.5"
+                                     TextTrimming="CharacterEllipsis"
+                                     VerticalAlignment="Center" />
+                          <Button Classes="chip-close"
+                                  IsVisible="{Binding !IsRunning}"
+                                  Click="OnCloseTaskClicked"
+                                  ToolTip.Tip="关闭标签">
+                            <Path Data="M4 4l6 6 M10 4l-6 6" />
+                          </Button>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+
+              <StackPanel Grid.Column="1"
+                          Orientation="Horizontal"
+                          Spacing="4"
+                          Margin="8,0,0,0">
+                <Button Classes="plain" Content="复制" Click="OnCopyOutput" />
+                <Button Classes="plain"
+                        Content="取消"
+                        Command="{Binding ActiveTask.CancelCommand}"
+                        IsVisible="{Binding ActiveTask.IsRunning}" />
+                <Button Classes="tool"
+                        Width="28"
+                        Height="28"
+                        AutomationProperties.AutomationId="output.toggle"
+                        Command="{Binding ToggleOutputCommand}"
+                        ToolTip.Tip="收起输出">
+                  <Path Data="M6 9l6 6 6-6" />
+                </Button>
               </StackPanel>
-              <Button Grid.Column="1"
-                      Classes="plain"
-                      Content="复制"
-                      Click="OnCopyOutput" />
-              <Button Grid.Column="2"
-                      Classes="plain"
-                      Content="取消"
-                      Command="{Binding ActiveTask.CancelCommand}"
-                      IsVisible="{Binding ActiveTask.IsRunning}" />
-              <Button Grid.Column="3"
-                      Classes="tool"
-                      Width="28"
-                      Height="28"
-                      Command="{Binding ToggleOutputCommand}"
-                      ToolTip.Tip="收起输出">
-                <Path Data="M6 9l6 6 6-6" />
-              </Button>
             </Grid>
+
             <Border Grid.Row="1"
                     Background="{DynamicResource NxCodeBackground}"
                     CornerRadius="10"
-                    Margin="10,0,10,10"
+                    Margin="10,4,10,10"
                     Padding="12,9">
               <ScrollViewer x:Name="OutputScroll">
                 <SelectableTextBlock Text="{Binding ActiveTask.OutputText}"
@@ -757,17 +795,35 @@
     </Grid>
 
     <!-- ==================== 状态栏 ==================== -->
-    <Border Grid.Row="2" Classes="statusbar">
+    <Border Grid.Row="2"
+            Classes="statusbar"
+            Classes.has-tasks="{Binding HasTasks}"
+            AutomationProperties.AutomationId="statusbar"
+            DoubleTapped="OnStatusBarDoubleTapped">
       <Grid ColumnDefinitions="*,Auto" Margin="18,0,18,0">
         <TextBlock Text="{Binding StatusOrSummary}"
                    Classes="status-text"
                    Classes.error="{Binding IsStatusError}"
                    VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" />
-        <TextBlock Grid.Column="1"
-                   Text="Esc 隐藏 · 关闭到托盘 · 点击磁贴执行"
-                   Classes="hint"
-                   VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="10"
+                    VerticalAlignment="Center">
+          <Border Classes="run-pill"
+                  IsVisible="{Binding HasRunningTasks}"
+                  ToolTip.Tip="双击底栏查看输出">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Border Classes="run-dot" />
+              <TextBlock Text="{Binding RunningTaskText}"
+                         FontSize="10.5"
+                         Foreground="{DynamicResource NxSuccess}" />
+            </StackPanel>
+          </Border>
+          <TextBlock Text="{Binding StatusHint}"
+                     Classes="hint"
+                     VerticalAlignment="Center" />
+        </StackPanel>
       </Grid>
     </Border>
   </Grid>

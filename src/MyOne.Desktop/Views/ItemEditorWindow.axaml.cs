@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using MyOne.Core;
 using MyOne.Core.Models;
+using MyOne.Desktop.Services;
 using MyOne.Desktop.ViewModels;
 
 namespace MyOne.Desktop.Views;
@@ -18,6 +19,7 @@ public partial class ItemEditorWindow : Window
         _viewModel = new ItemEditorViewModel(item, isNew);
         DataContext = _viewModel;
         Title = isNew ? "新建条目" : "编辑条目";
+        InputFocus.Attach(this, FocusSink);
     }
 
     private async void OnBrowseTarget(object? sender, RoutedEventArgs e)
@@ -299,3 +301,4 @@ public partial class ItemEditorWindow : Window
         }
     }
 }
+

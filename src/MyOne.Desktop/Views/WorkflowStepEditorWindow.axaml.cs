@@ -1,9 +1,11 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using MyOne.Core;
 using MyOne.Core.Models;
+using MyOne.Desktop.Services;
 using MyOne.Desktop.ViewModels;
 
 namespace MyOne.Desktop.Views;
@@ -12,11 +14,16 @@ public partial class WorkflowStepEditorWindow : Window
 {
     private readonly WorkflowStepEditorViewModel _viewModel;
 
-    public WorkflowStepEditorWindow(WorkflowStep step, IReadOnlyList<Item> items)
+    public WorkflowStepEditorWindow(
+        WorkflowStep step,
+        IReadOnlyList<Item> items,
+        IReadOnlyList<WorkflowStep> steps)
     {
         InitializeComponent();
-        _viewModel = new WorkflowStepEditorViewModel(step, items);
+        _viewModel = new WorkflowStepEditorViewModel(step, items, steps);
         DataContext = _viewModel;
+
+        InputFocus.Attach(this, FocusSink);
     }
 
     private void OnSave(object? sender, RoutedEventArgs e)
@@ -55,6 +62,34 @@ public partial class WorkflowStepEditorWindow : Window
         }
     }
 
+    /// <summary>创建或编辑流程内嵌条目：内嵌条目只属于这一步，不写入条目列表。</summary>
+    private async void OnEditEmbeddedItem(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var existing = _viewModel.EmbeddedItem;
+            var draft = existing?.Clone() ?? new Item
+            {
+                Title = string.IsNullOrWhiteSpace(_viewModel.Title) ? "内嵌条目" : _viewModel.Title,
+                Action = new ActionDefinition { Type = ActionType.Executable }
+            };
+
+            var editor = new ItemEditorWindow(draft, isNew: existing is null);
+            var edited = await editor.ShowDialog<Item?>(this);
+
+            if (edited is not null)
+            {
+                _viewModel.SetEmbeddedItem(edited);
+            }
+        }
+        catch (Exception ex)
+        {
+            Diag.Log($"编辑内嵌条目失败：{ex}");
+        }
+    }
+
+    private void OnClearEmbeddedItem(object? sender, RoutedEventArgs e) => _viewModel.SetEmbeddedItem(null);
+
     private async void OnBrowseFile(object? sender, RoutedEventArgs e)
     {
         try
@@ -86,3 +121,5 @@ public partial class WorkflowStepEditorWindow : Window
         }
     }
 }
+
+

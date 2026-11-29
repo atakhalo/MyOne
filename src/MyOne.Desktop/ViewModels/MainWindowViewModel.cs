@@ -604,6 +604,25 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
+        RevealInExplorer(target);
+    }
+
+    /// <summary>流程步骤的「打开所在目录」：嵌入文件定位到文件，条目步骤定位到条目目标。</summary>
+    public void OpenStepFolder(WorkflowStepViewModel step)
+    {
+        var target = step.LocatePath;
+
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            SetStatus($"{step.Title}：没有可定位的路径", true);
+            return;
+        }
+
+        RevealInExplorer(target);
+    }
+
+    private void RevealInExplorer(string target)
+    {
         try
         {
             string arguments;
@@ -897,6 +916,50 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         return _store.Items.FirstOrDefault(item => item.Id == itemId)?.Title ?? "（条目已删除）";
     }
 
+    /// <summary>解析步骤实际执行的条目：优先条目列表引用，否则使用流程内嵌条目。</summary>
+    public Item? ResolveStepItem(WorkflowStep step)
+    {
+        if (step.Type != StepType.Item)
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(step.ItemId))
+        {
+            return _store.Items.FirstOrDefault(item => item.Id == step.ItemId);
+        }
+
+        return step.EmbeddedItem;
+    }
+
+    /// <summary>在步骤下加一条关联说明：插在宿主后一位并直接内联编辑。</summary>
+    public void AddAttachedNote(WorkflowStepViewModel host)
+    {
+        if (SelectedWorkflow is null)
+        {
+            return;
+        }
+
+        var steps = SelectedWorkflow.Model.Steps;
+        var index = steps.FindIndex(candidate => candidate.Id == host.Id);
+
+        if (index < 0)
+        {
+            return;
+        }
+
+        steps.Insert(index + 1, new WorkflowStep
+        {
+            Type = StepType.Note,
+            NoteStepId = host.Id,
+            Content = string.Empty
+        });
+
+        SaveWorkflows();
+        SelectedWorkflow.LoadSteps();
+        SetStatusMessage($"已在「{host.Title}」下添加说明");
+    }
+
     public async Task RunStepAsync(WorkflowStepViewModel step)
     {
         if (step.IsRunning || !step.CanRun)
@@ -908,9 +971,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         step.ClearOutput();
         step.SetStatus(StepStatus.Running);
 
-        var item = step.Model.Type == StepType.Item
-            ? _store.Items.FirstOrDefault(candidate => candidate.Id == step.Model.ItemId)
-            : null;
+        var item = ResolveStepItem(step.Model);
 
         // 脚本 / 脚本文件步骤一定有输出；调用条目则按条目动作类型判断。
         var producesOutput = step.Model.Type is StepType.Script or StepType.ScriptFile ||
@@ -987,7 +1048,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
 
             step.SetStatus(result.Success ? StepStatus.Done : StepStatus.Failed);
-            step.IsExpanded = true;
+            step.ExpandDetails();
             SetStatus($"{step.Title}：{status}", !result.Success);
 
             if (!string.IsNullOrWhiteSpace(result.Error))
@@ -1057,7 +1118,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         try
         {
-            var edited = await _dialogs.EditWorkflowStepAsync(step.Model.Clone(), _store.Items);
+            var edited = await _dialogs.EditWorkflowStepAsync(
+                step.Model.Clone(),
+                _store.Items,
+                SelectedWorkflow?.Model.Steps ?? []);
 
             if (edited is null || SelectedWorkflow is null)
             {
@@ -1091,12 +1155,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            if (!await _dialogs.ConfirmAsync("删除步骤", $"确定要删除「{step.Title}」这一步吗？"))
+            var noteCount = SelectedWorkflow.Model.Steps.Count(candidate => candidate.NoteStepId == step.Id);
+            var message = noteCount > 0
+                ? $"确定要删除「{step.Title}」这一步吗？关联的 {noteCount} 条说明会一起删除。"
+                : $"确定要删除「{step.Title}」这一步吗？";
+
+            if (!await _dialogs.ConfirmAsync("删除步骤", message))
             {
                 return;
             }
 
-            SelectedWorkflow.Model.Steps.RemoveAll(candidate => candidate.Id == step.Id);
+            SelectedWorkflow.Model.Steps.RemoveAll(candidate =>
+                candidate.Id == step.Id || candidate.NoteStepId == step.Id);
             SaveWorkflows();
             SelectedWorkflow.LoadSteps();
         }
@@ -1108,21 +1178,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public void MoveStep(WorkflowStepViewModel step, int offset)
     {
-        if (SelectedWorkflow is null)
+        if (SelectedWorkflow is null || !SelectedWorkflow.MoveStep(step.Id, offset))
         {
             return;
         }
 
-        var steps = SelectedWorkflow.Model.Steps;
-        var index = steps.FindIndex(candidate => candidate.Id == step.Id);
-        var target = index + offset;
-
-        if (index < 0 || target < 0 || target >= steps.Count)
-        {
-            return;
-        }
-
-        (steps[index], steps[target]) = (steps[target], steps[index]);
         SaveWorkflows();
         SelectedWorkflow.LoadSteps();
     }
@@ -1136,7 +1196,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         var draft = new WorkflowStep { Type = StepType.Item };
-        var edited = await _dialogs.EditWorkflowStepAsync(draft, _store.Items);
+        var edited = await _dialogs.EditWorkflowStepAsync(
+            draft,
+            _store.Items,
+            SelectedWorkflow.Model.Steps);
 
         if (edited is null)
         {

@@ -14,6 +14,16 @@
   <Border BorderBrush="{DynamicResource NxStrokeHover}" BorderThickness="1">
     <Grid RowDefinitions="46,*,54">
 
+      <!-- 失焦锚点：点击非输入区域时把焦点移到这里（Avalonia 默认不会自动失焦） -->
+      <Panel x:Name="FocusSink"
+             Grid.RowSpan="3"
+             Focusable="True"
+             Width="0"
+             Height="0"
+             IsHitTestVisible="False"
+             HorizontalAlignment="Left"
+             VerticalAlignment="Top" />
+
       <!-- 标题栏 -->
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
         <TextBlock Text="编辑步骤"
@@ -38,7 +48,9 @@
         <Border Grid.Column="0"
                 BorderBrush="{DynamicResource NxStroke}"
                 BorderThickness="0,0,1,0">
-          <ScrollViewer Padding="14,16" VerticalScrollBarVisibility="Auto">
+          <ScrollViewer Padding="14,16"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="14">
               <StackPanel Spacing="6">
                 <TextBlock Text="步骤类型" Classes="field-label" />
@@ -64,18 +76,57 @@
           </ScrollViewer>
         </Border>
 
-        <ScrollViewer Grid.Column="1" Padding="20,16" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Column="1"
+                      Padding="20,16"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="14">
 
             <StackPanel Spacing="6" IsVisible="{Binding IsItem}">
               <TextBlock Text="调用的条目" Classes="field-label" />
               <ComboBox Classes="field"
+                        AutomationProperties.AutomationId="step.item"
                         ItemsSource="{Binding Items}"
                         SelectedItem="{Binding SelectedItem}"
                         DisplayMemberBinding="{Binding Title}"
-                        PlaceholderText="选择一个条目"
+                        PlaceholderText="从条目列表中选择"
                         HorizontalAlignment="Stretch" />
-              <TextBlock Text="流程运行到这一步时执行该条目的主功能。"
+              <Border Background="#0FFFFFFF"
+                      BorderBrush="{DynamicResource NxStroke}"
+                      BorderThickness="1"
+                      CornerRadius="8"
+                      Padding="10,8">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                  <TextBlock Text="{Binding EmbeddedItemTitle}"
+                             FontSize="11.5"
+                             Foreground="{DynamicResource NxText2}"
+                             VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis"
+                             Margin="0,0,8,0" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                    <Button Classes="plain"
+                            FontSize="11"
+                            Padding="8,2"
+                            Content="移除"
+                            IsVisible="{Binding HasEmbeddedItem}"
+                            Click="OnClearEmbeddedItem" />
+                    <Button Classes="plain"
+                            FontSize="11"
+                            Padding="8,2"
+                            AutomationProperties.AutomationId="step.embeddedItem"
+                            Content="新建 / 编辑内嵌条目…"
+                            Click="OnEditEmbeddedItem" />
+                  </StackPanel>
+                  <TextBlock Grid.Row="1"
+                             Grid.ColumnSpan="2"
+                             Text="内嵌条目只属于这一步，不进入条目列表。"
+                             Classes="hint"
+                             FontSize="10.5"
+                             TextWrapping="Wrap"
+                             Margin="0,4,0,0" />
+                </Grid>
+              </Border>
+              <TextBlock Text="流程运行到这一步时执行该条目（或内嵌条目）的主功能。"
                          Classes="hint"
                          TextWrapping="Wrap" />
             </StackPanel>
@@ -85,14 +136,27 @@
               <TextBox Classes="field"
                        Text="{Binding Content}"
                        AcceptsReturn="True"
-                       Height="230"
+                       Height="180"
                        TextWrapping="Wrap"
                        FontFamily="{DynamicResource NxMonoFontFamily}"
                        Watermark="脚本内容或说明文字" />
-              <TextBlock Text="说明步骤在流程中显示为注释块，不占步骤序号。"
+              <TextBlock Text="说明步骤不执行动作，但和其他步骤一样有编号、计入进度、可标记完成。"
                          Classes="hint"
                          TextWrapping="Wrap"
                          IsVisible="{Binding IsNote}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding IsNote}">
+              <TextBlock Text="说明归属" Classes="field-label" />
+              <ComboBox Classes="field"
+                        AutomationProperties.AutomationId="step.noteTarget"
+                        ItemsSource="{Binding NoteTargets}"
+                        SelectedItem="{Binding SelectedNoteTarget}"
+                        DisplayMemberBinding="{Binding Label}"
+                        HorizontalAlignment="Stretch" />
+              <TextBlock Text="关联后说明并入目标步骤卡片，随卡片一起折叠、不单独占序号；不关联则作为普通步骤。"
+                         Classes="hint"
+                         TextWrapping="Wrap" />
             </StackPanel>
 
             <StackPanel Spacing="6" IsVisible="{Binding IsScript}">

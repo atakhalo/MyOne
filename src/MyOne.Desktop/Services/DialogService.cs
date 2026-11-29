@@ -19,9 +19,12 @@ public sealed class DialogService : IDialogService
         return await window.ShowDialog<Item?>(Owner);
     }
 
-    public async Task<WorkflowStep?> EditWorkflowStepAsync(WorkflowStep step, IReadOnlyList<Item> items)
+    public async Task<WorkflowStep?> EditWorkflowStepAsync(
+        WorkflowStep step,
+        IReadOnlyList<Item> items,
+        IReadOnlyList<WorkflowStep> steps)
     {
-        var window = new WorkflowStepEditorWindow(step, items);
+        var window = new WorkflowStepEditorWindow(step, items, steps);
         return await window.ShowDialog<WorkflowStep?>(Owner);
     }
 

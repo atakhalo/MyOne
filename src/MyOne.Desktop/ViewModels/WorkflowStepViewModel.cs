@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Text;
 using Avalonia.Media;
 using MyOne.Core;
@@ -9,34 +10,46 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace MyOne.Desktop.ViewModels;
 
-/// <summary>流程中的一步（需求 5.8）。文本与脚本步骤支持内嵌编辑。</summary>
+/// <summary>
+/// 流程中的一步（需求 5.8）。文本与脚本步骤支持内嵌编辑；
+/// 说明步骤可以关联到某个步骤（显示在该步骤卡片内），也可以独立成块。
+/// </summary>
 public sealed partial class WorkflowStepViewModel : ObservableObject
 {
     private readonly MainWindowViewModel _owner;
     private readonly WorkflowViewModel _workflow;
-    private readonly int _index;
+    private readonly int _ordinal;
+    private bool _hostMissing;
     private string _editorText = string.Empty;
     private bool _editorLoaded;
     private Encoding? _fileEncoding;
     private bool _fileHasBom;
 
-    public WorkflowStepViewModel(WorkflowStep model, WorkflowViewModel workflow, MainWindowViewModel owner, int index)
+    /// <param name="ordinal">在流程中显示的序号（关联说明不是独立步骤，传 0）。</param>
+    public WorkflowStepViewModel(
+        WorkflowStep model,
+        WorkflowViewModel workflow,
+        MainWindowViewModel owner,
+        int ordinal)
     {
         Model = model;
         _workflow = workflow;
         _owner = owner;
-        _index = index;
+        _ordinal = ordinal;
+        _isDetailsExpanded = !model.Collapsed;
     }
 
     public WorkflowStep Model { get; }
 
     public string Id => Model.Id;
 
-    /// <summary>序号只统计非说明步骤；说明块不占序号。</summary>
-    public string IndexText => _workflow.Model.Steps
-        .Take(_index + 1)
-        .Count(step => step.Type != StepType.Note)
-        .ToString();
+    /// <summary>关联到本步骤的说明（说明步骤挂在宿主卡片内渲染）。</summary>
+    public ObservableCollection<WorkflowStepViewModel> AttachedNotes { get; } = [];
+
+    public bool HasAttachedNotes => AttachedNotes.Count > 0;
+
+    /// <summary>序号：关联说明不占序号，其余步骤（含独立说明）都按位置编号。</summary>
+    public string IndexText => _ordinal.ToString();
 
     public string Title => string.IsNullOrWhiteSpace(Model.Title)
         ? Model.Type switch
@@ -52,8 +65,10 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
 
     public string Subtitle => Model.Type switch
     {
-        StepType.Item => $"调用条目 · {_owner.GetItemTitle(Model.ItemId)}",
-        StepType.Note => "说明",
+        StepType.Item => IsEmbeddedItem
+            ? $"内嵌条目 · {EmbeddedItemTitle}"
+            : $"调用条目 · {_owner.GetItemTitle(Model.ItemId)}",
+        StepType.Note => "说明 · 不执行动作",
         StepType.Script => $"内嵌脚本 · {Model.Interpreter ?? "powershell"}",
         StepType.ScriptFile => $"脚本文件 · {Path.GetFileName(Model.FilePath ?? string.Empty)}",
         StepType.TextFile => $"文本文件 · {Path.GetFileName(Model.FilePath ?? string.Empty)}",
@@ -83,32 +98,48 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
 
     public bool IsNote => Model.Type == StepType.Note;
 
+    /// <summary>关联到某个步骤的说明：渲染在宿主步骤卡片内。</summary>
+    public bool IsAttachedNote => !string.IsNullOrWhiteSpace(Model.NoteStepId) && !_hostMissing;
+
     public bool IsEmbed => IsEditable && !IsNote;
+
+    /// <summary>是否引用条目列表中的条目（否则可能使用内嵌条目）。</summary>
+    public bool HasReferencedItem => !string.IsNullOrWhiteSpace(Model.ItemId);
+
+    /// <summary>条目步骤是否为流程内嵌条目（不进入条目列表）。</summary>
+    public bool IsEmbeddedItem => Model.Type == StepType.Item && !HasReferencedItem && Model.EmbeddedItem is not null;
+
+    public string EmbeddedItemTitle => Model.EmbeddedItem?.Title is { Length: > 0 } title ? title : "未命名内嵌条目";
 
     public string StatusGlyph => IsDone ? "✓" : IsFailed ? "✕" : IndexText;
 
-    public bool IsLast => _index == _workflow.Model.Steps.Count - 1;
+    /// <summary>是否为列表中的最后一项（由 WorkflowViewModel 设置，隐藏尾部连通线）。</summary>
+    [ObservableProperty]
+    private bool _isLast;
 
-    /// <summary>是否可以上移 / 下移（首末项禁用按钮）。</summary>
-    public bool CanMoveUp => _index > 0;
+    /// <summary>是否可以上移 / 下移（首末项禁用按钮；跳过跟随宿主渲染的关联说明）。</summary>
+    public bool CanMoveUp => _workflow.CanMove(Id, -1);
 
-    public bool CanMoveDown => _index < _workflow.Model.Steps.Count - 1;
+    public bool CanMoveDown => _workflow.CanMove(Id, 1);
 
-    public bool ShowRail => !IsNote && !IsLast;
+    public bool ShowRail => !IsLast;
 
     public string RunLabel => IsDone ? "重跑" : "运行";
 
     public string CompleteLabel => IsDone ? "撤销" : "标记完成";
 
-    public Geometry? StepIcon => BuiltinIcons.Get(Model.Type switch
-    {
-        StepType.Item => "play",
-        StepType.Note => "note",
-        StepType.Script => "terminal",
-        StepType.ScriptFile => "file",
-        StepType.TextFile => "file",
-        _ => "grid"
-    });
+    /// <summary>内嵌条目用条目自己的内置图标（或按动作类型推断），其余按步骤类型。</summary>
+    public Geometry? StepIcon => Model.Type == StepType.Item && IsEmbeddedItem && Model.EmbeddedItem is { } embedded
+        ? BuiltinIcons.Get(embedded.BuiltinIcon ?? BuiltinIcons.ForAction(embedded.Action.Type))
+        : BuiltinIcons.Get(Model.Type switch
+        {
+            StepType.Item => "play",
+            StepType.Note => "note",
+            StepType.Script => "terminal",
+            StepType.ScriptFile => "file",
+            StepType.TextFile => "file",
+            _ => "grid"
+        });
 
     [ObservableProperty]
     private string _output = string.Empty;
@@ -116,8 +147,9 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
     [ObservableProperty]
     private bool _isRunning;
 
+    /// <summary>详情区（内嵌编辑区 / 关联说明 / 输出）是否展开；折叠状态写回模型。</summary>
     [ObservableProperty]
-    private bool _isExpanded = true;
+    private bool _isDetailsExpanded = true;
 
     [ObservableProperty]
     private bool _isEditorDirty;
@@ -125,9 +157,42 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
     [ObservableProperty]
     private string? _editorHint;
 
+    partial void OnIsDetailsExpandedChanged(bool value)
+    {
+        Model.Collapsed = !value;
+        _owner.SaveWorkflows();
+        OnPropertyChanged(nameof(ShowDetails));
+        OnPropertyChanged(nameof(ExpandGlyphVisible));
+        OnPropertyChanged(nameof(CollapseGlyphVisible));
+    }
+
+    /// <summary>说明步骤的正文也在详情区里，随卡片折叠。</summary>
+    public bool HasDetails => IsNote || IsEmbed || HasBody || HasAttachedNotes;
+
+    public bool ShowDetails => HasDetails && IsDetailsExpanded;
+
+    /// <summary>只有非说明步骤可以挂关联说明。</summary>
+    public bool CanHostNote => !IsNote && !IsAttachedNote;
+
+    public bool ExpandGlyphVisible => !IsDetailsExpanded;
+
+    public bool CollapseGlyphVisible => IsDetailsExpanded;
+
     public string BodyText => Output;
 
     public bool HasBody => !string.IsNullOrWhiteSpace(Output);
+
+    /// <summary>可在资源管理器中定位的路径：嵌入文件用文件本身，条目步骤用条目动作目标。</summary>
+    public string? LocatePath => Model.Type switch
+    {
+        StepType.ScriptFile or StepType.TextFile =>
+            string.IsNullOrWhiteSpace(Model.FilePath) ? null : Model.FilePath,
+        StepType.Item => ResolveItemTarget(),
+        _ => null
+    };
+
+    /// <summary>是否显示「打开所在目录」：与条目右键菜单的支持范围一致（程序 / 脚本 / 文件）。</summary>
+    public bool CanOpenFolder => !string.IsNullOrWhiteSpace(LocatePath);
 
     public string StatusText => Model.Status switch
     {
@@ -149,6 +214,20 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
                 IsEditorDirty = true;
             }
         }
+    }
+
+    private string? ResolveItemTarget()
+    {
+        var item = _owner.ResolveStepItem(Model);
+
+        if (item is null ||
+            item.Action.Type is not (ActionType.Executable or ActionType.Script or ActionType.File))
+        {
+            return null;
+        }
+
+        var target = item.Action.Target?.Trim().Trim('"');
+        return string.IsNullOrWhiteSpace(target) ? null : target;
     }
 
     public void LoadEditor()
@@ -255,12 +334,36 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
 
     public void ClearOutput() => Output = string.Empty;
 
+    /// <summary>宿步骤不存在时，关联说明退化为独立说明块显示。</summary>
+    public void MarkHostMissing()
+    {
+        if (_hostMissing)
+        {
+            return;
+        }
+
+        _hostMissing = true;
+        RefreshStatus();
+    }
+
+    /// <summary>展开详情：运行步骤、添加说明后调用。</summary>
+    public void ExpandDetails() => IsDetailsExpanded = true;
+
+    /// <summary>关联说明集合变化后刷新卡片（由 WorkflowViewModel 调用）。</summary>
+    public void RefreshAttachment()
+    {
+        OnPropertyChanged(nameof(HasAttachedNotes));
+        OnPropertyChanged(nameof(HasDetails));
+        OnPropertyChanged(nameof(ShowDetails));
+    }
+
     public void RefreshStatus()
     {
         OnPropertyChanged(nameof(IsCompleted));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(CanRun));
         OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(IsFileBacked));
         OnPropertyChanged(nameof(BodyText));
@@ -268,12 +371,22 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
         OnPropertyChanged(nameof(IsDone));
         OnPropertyChanged(nameof(IsFailed));
         OnPropertyChanged(nameof(IsNote));
+        OnPropertyChanged(nameof(IsAttachedNote));
         OnPropertyChanged(nameof(IsEmbed));
+        OnPropertyChanged(nameof(IsEmbeddedItem));
+        OnPropertyChanged(nameof(EmbeddedItemTitle));
+        OnPropertyChanged(nameof(HasReferencedItem));
+        OnPropertyChanged(nameof(HasDetails));
+        OnPropertyChanged(nameof(ShowDetails));
+        OnPropertyChanged(nameof(CanHostNote));
+        OnPropertyChanged(nameof(ExpandGlyphVisible));
+        OnPropertyChanged(nameof(CollapseGlyphVisible));
+        OnPropertyChanged(nameof(CanOpenFolder));
+        OnPropertyChanged(nameof(LocatePath));
         OnPropertyChanged(nameof(StatusGlyph));
         OnPropertyChanged(nameof(RunLabel));
         OnPropertyChanged(nameof(CompleteLabel));
         OnPropertyChanged(nameof(StepIcon));
-        OnPropertyChanged(nameof(IsLast));
         OnPropertyChanged(nameof(ShowRail));
         OnPropertyChanged(nameof(IndexText));
     }
@@ -282,6 +395,8 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(BodyText));
         OnPropertyChanged(nameof(HasBody));
+        OnPropertyChanged(nameof(HasDetails));
+        OnPropertyChanged(nameof(ShowDetails));
     }
 
     [RelayCommand]
@@ -294,7 +409,7 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
     private void ReloadEditor() => LoadEditor();
 
     [RelayCommand]
-    private void ToggleExpand() => IsExpanded = !IsExpanded;
+    private void ToggleExpand() => IsDetailsExpanded = !IsDetailsExpanded;
 
     [RelayCommand]
     private void Edit() => _owner.EditStep(this);
@@ -307,4 +422,12 @@ public sealed partial class WorkflowStepViewModel : ObservableObject
 
     [RelayCommand]
     private void MoveDown() => _owner.MoveStep(this, 1);
+
+    /// <summary>在本步骤下添加一条关联说明（不弹对话框，直接内联编辑）。</summary>
+    [RelayCommand]
+    private void AddNote() => _owner.AddAttachedNote(this);
+
+    /// <summary>在资源管理器中定位文件 / 条目目标。</summary>
+    [RelayCommand]
+    private void OpenFolder() => _owner.OpenStepFolder(this);
 }

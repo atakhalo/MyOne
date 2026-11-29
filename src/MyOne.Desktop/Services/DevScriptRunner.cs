@@ -6,6 +6,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
@@ -14,8 +15,9 @@ using MyOne.Core;
 namespace MyOne.Desktop.Services;
 
 /// <summary>
-/// 开发者模式脚本：按顺序执行 click / invoke / wait / screenshot 步骤。
+/// 开发者模式脚本：按顺序执行 wait / click / invoke / screenshot / focus / type / pointer / log / exit。
 /// 截图直接渲染可视树，因此不需要窗口在前台，也能截到 Flyout 的 Popup。
+/// 控件查找范围包含主窗口与当前打开的对话框，只命中可见控件。
 /// </summary>
 public static class DevScriptRunner
 {
@@ -31,8 +33,14 @@ public static class DevScriptRunner
 
         public string? Path { get; set; }
 
-        /// <summary>window（默认）或 popup。</summary>
+        /// <summary>window（默认）/ dialog / popup。</summary>
         public string? Target { get; set; }
+
+        /// <summary>点击 ListBox / ComboBox 时选中的下标，默认 0。</summary>
+        public int? Index { get; set; }
+
+        /// <summary>type 用：写入文本框的文本。</summary>
+        public string? Text { get; set; }
 
         public int Ms { get; set; }
     }
@@ -66,7 +74,7 @@ public static class DevScriptRunner
                     }
 
                     lastClicked = control;
-                    Click(control);
+                    Click(control, step.Index);
                     break;
 
                 case "invoke":
@@ -79,6 +87,40 @@ public static class DevScriptRunner
 
                     lastClicked = target;
                     Invoke(target, step.Method);
+                    break;
+
+                case "focus":
+                    var focusTarget = Find(window, step.AutomationId);
+                    if (focusTarget is InputElement input)
+                    {
+                        input.Focus();
+                        Diag.Log($"已聚焦：{Describe(focusTarget)}");
+                    }
+                    else
+                    {
+                        Diag.Log($"无法聚焦：{step.AutomationId}");
+                    }
+
+                    break;
+
+                case "type":
+                    var textBox = Find(window, step.AutomationId) as TextBox;
+                    if (textBox is null)
+                    {
+                        Diag.Log($"未找到文本框：{step.AutomationId}");
+                        break;
+                    }
+
+                    textBox.Text = step.Text ?? string.Empty;
+                    break;
+
+                case "log":
+                    LogState(window, step);
+                    break;
+
+                case "pointer":
+                    // 合成一次真实的 PointerPressed 路由，用来验证「点击空白处让文本框失焦」这类交互。
+                    RaisePointerPressed(window, Find(window, step.AutomationId) as Visual);
                     break;
 
                 case "screenshot":
@@ -95,6 +137,87 @@ public static class DevScriptRunner
         Diag.Log("开发脚本执行完成");
     }
 
+    /// <summary>合成 PointerPressed：source 为空时目标是窗口本身。</summary>
+    private static void RaisePointerPressed(Window window, Visual? source)
+    {
+        try
+        {
+            var target = source ?? window;
+            var pointer = new Avalonia.Input.Pointer(Avalonia.Input.Pointer.GetNextFreeId(), PointerType.Mouse, true);
+            var properties = new PointerPointProperties(
+                RawInputModifiers.LeftMouseButton,
+                PointerUpdateKind.LeftButtonPressed);
+            var args = new PointerPressedEventArgs(
+                target,
+                pointer,
+                window,
+                new Point(20, 20),
+                (ulong)Environment.TickCount64,
+                properties,
+                KeyModifiers.None,
+                1);
+
+            if (target is InputElement input)
+            {
+                input.RaiseEvent(args);
+            }
+            else
+            {
+                window.RaiseEvent(args);
+            }
+            var described = target as Control is { } control ? Describe(control) : target.GetType().Name;
+            Diag.Log($"已派发 PointerPressed：{described}");
+        }
+        catch (Exception ex)
+        {
+            Diag.Log($"派发 PointerPressed 失败：{ex.GetType().Name} {ex.Message}");
+        }
+    }
+
+    /// <summary>输出脚本可观察的状态：焦点控件、文本框内容、DataContext 属性。</summary>
+    private static void LogState(Window window, Step step)
+    {
+        if (string.Equals(step.Method, "text", StringComparison.OrdinalIgnoreCase))
+        {
+            var textBox = Find(window, step.AutomationId) as TextBox;
+            var value = textBox?.Text is { } text ? Escape(text) : "（未找到）";
+            Diag.Log($"状态：text[{step.AutomationId}] = {value}");
+            return;
+        }
+
+        if (string.Equals(step.Method, "size", StringComparison.OrdinalIgnoreCase))
+        {
+            var sized = Find(window, step.AutomationId);
+            Diag.Log(sized is null
+                ? $"状态：size[{step.AutomationId}] = （未找到）"
+                : $"状态：size[{step.AutomationId}] bounds={sized.Bounds.Width:F1} desired={sized.DesiredSize.Width:F1}");
+            return;
+        }
+
+        if (string.Equals(step.Method, "prop", StringComparison.OrdinalIgnoreCase))
+        {
+            var dataContext = Find(window, step.AutomationId)?.DataContext;
+            var property = dataContext?.GetType().GetProperty(step.Text ?? string.Empty);
+            Diag.Log($"状态：{step.Text} = {property?.GetValue(dataContext)?.ToString() ?? "（无）"}");
+            return;
+        }
+
+        var focused = TopLevel.GetTopLevel(window)?.FocusManager?.GetFocusedElement();
+        var described = focused is Control control
+            ? Describe(control)
+            : focused?.GetType().Name ?? "（无）";
+
+        Diag.Log($"状态：focused = {described}");
+    }
+
+    private static string Describe(Control control)
+    {
+        var id = AutomationProperties.GetAutomationId(control);
+        return string.IsNullOrEmpty(id)
+            ? control.GetType().Name
+            : $"{control.GetType().Name}#{id}";
+    }
+
     private static Control? Find(Window window, string? automationId)
     {
         if (string.IsNullOrWhiteSpace(automationId))
@@ -102,15 +225,49 @@ public static class DevScriptRunner
             return null;
         }
 
-        return window
-            .GetVisualDescendants()
-            .OfType<Control>()
-            .FirstOrDefault(control =>
+        foreach (var candidate in EnumerateWindows(window))
+        {
+            var found = candidate
+                .GetVisualDescendants()
+                .OfType<Control>()
+                .FirstOrDefault(control =>
+                {
+                    // 只命中可见控件：模板里的隐藏副本（如被折叠的步骤按钮）会先出现在可视树里。
+                    if (!control.IsEffectivelyVisible)
+                    {
+                        return false;
+                    }
+
+                    var id = AutomationProperties.GetAutomationId(control);
+                    return !string.IsNullOrEmpty(id) &&
+                           id.StartsWith(automationId, StringComparison.OrdinalIgnoreCase);
+                });
+
+            if (found is not null)
             {
-                var id = AutomationProperties.GetAutomationId(control);
-                return !string.IsNullOrEmpty(id) &&
-                       id.StartsWith(automationId, StringComparison.OrdinalIgnoreCase);
-            });
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<Window> EnumerateWindows(Window window)
+    {
+        yield return window;
+
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            yield break;
+        }
+
+        foreach (var candidate in desktop.Windows)
+        {
+            if (!ReferenceEquals(candidate, window) && candidate.IsVisible)
+            {
+                yield return candidate;
+            }
+        }
     }
 
     /// <summary>
@@ -140,6 +297,16 @@ public static class DevScriptRunner
 
         if (method is null)
         {
+            // 没有同名方法时退化为执行 {method}Command 命令（如 OpenFolder → OpenFolderCommand）。
+            var commandProperty = dataContext.GetType().GetProperty(methodName + "Command");
+
+            if (commandProperty?.GetValue(dataContext) is ICommand command && command.CanExecute(null))
+            {
+                command.Execute(null);
+                Diag.Log($"已执行命令属性：{dataContext.GetType().Name}.{methodName}Command");
+                return;
+            }
+
             Diag.Log($"未找到方法：{dataContext.GetType().Name}.{methodName}");
             return;
         }
@@ -155,11 +322,11 @@ public static class DevScriptRunner
         }
     }
 
-    private static void Click(Control control)
+    private static void Click(Control control, int? index)
     {
-        if (control is ListBox listBox)
+        if (control is SelectingItemsControl selecting)
         {
-            listBox.SelectedIndex = 0;
+            selecting.SelectedIndex = index ?? 0;
             return;
         }
 
@@ -179,12 +346,23 @@ public static class DevScriptRunner
         if (button.Flyout is { } flyout)
         {
             flyout.ShowAt(button);
+            Diag.Log($"已打开浮层：{Describe(button)}");
             return;
         }
 
-        if (button.Command?.CanExecute(button.CommandParameter) == true)
+        if (button.Command is null)
+        {
+            Diag.Log($"按钮没有 Command：{Describe(button)}");
+        }
+        else if (button.Command.CanExecute(button.CommandParameter))
         {
             button.Command.Execute(button.CommandParameter);
+            Diag.Log($"已执行命令：{Describe(button)}");
+            return;
+        }
+        else
+        {
+            Diag.Log($"命令不可执行：{Describe(button)}");
             return;
         }
 
@@ -238,7 +416,8 @@ public static class DevScriptRunner
         return desktop.Windows.LastOrDefault(window => window.IsVisible && !ReferenceEquals(window, owner));
     }
 
-    private static Visual? GetPopupVisual(Control? control)    {
+    private static Visual? GetPopupVisual(Control? control)
+    {
         if (control is not Button { Flyout: { } flyout })
         {
             return null;
@@ -261,4 +440,7 @@ public static class DevScriptRunner
 
         return host as Visual;
     }
+
+    private static string Escape(string value) =>
+        value.Replace("\r", "\\r").Replace("\n", "\\n");
 }

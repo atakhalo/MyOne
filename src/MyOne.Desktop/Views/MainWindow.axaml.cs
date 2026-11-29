@@ -9,6 +9,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MyOne.Core;
+using MyOne.Desktop.Services;
 using MyOne.Desktop.ViewModels;
 
 namespace MyOne.Desktop.Views;
@@ -29,6 +30,7 @@ public partial class MainWindow : Window
         PropertyChanged += OnWindowPropertyChanged;
 
         AddHandler(PointerPressedEvent, OnWindowPointerPressed, RoutingStrategies.Tunnel);
+        InputFocus.Attach(this, FocusSink);
 
         WatchTask(viewModel.ActiveTask);
     }
@@ -673,3 +675,4 @@ public partial class MainWindow : Window
         _ => null
     };
 }
+

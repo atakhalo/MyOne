@@ -14,6 +14,16 @@
   <Border BorderBrush="{DynamicResource NxStrokeHover}" BorderThickness="1">
     <Grid RowDefinitions="46,*,54">
 
+      <!-- 失焦锚点：点击非输入区域时把焦点移到这里（Avalonia 默认不会自动失焦） -->
+      <Panel x:Name="FocusSink"
+             Grid.RowSpan="3"
+             Focusable="True"
+             Width="0"
+             Height="0"
+             IsHitTestVisible="False"
+             HorizontalAlignment="Left"
+             VerticalAlignment="Top" />
+
       <!-- 标题栏 -->
       <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
         <TextBlock Text="{Binding HeaderText}"
@@ -151,7 +161,10 @@
             <StackPanel Spacing="6" IsVisible="{Binding ShowTarget}">
               <TextBlock Text="{Binding TargetLabel}" Classes="field-label" />
               <Grid ColumnDefinitions="*,8,Auto">
-                <TextBox Classes="field" Text="{Binding Target}" Watermark="选择或输入路径" />
+                <TextBox Classes="field"
+                         AutomationProperties.AutomationId="editor.target"
+                         Text="{Binding Target}"
+                         Watermark="选择或输入路径" />
                 <Button Grid.Column="2"
                         Classes="plain"
                         Content="浏览…"

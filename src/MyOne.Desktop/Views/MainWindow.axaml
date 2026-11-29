@@ -17,6 +17,16 @@
         KeyDown="OnKeyDown"
         Closing="OnClosing">
   <Grid x:Name="RootLayout" RowDefinitions="48,*,30">
+    <!-- 失焦锚点：点击非输入区域时把焦点移到这里（Avalonia 默认不会自动让文本框失焦） -->
+    <Panel x:Name="FocusSink"
+           Grid.RowSpan="3"
+           Focusable="True"
+           Width="0"
+           Height="0"
+           IsHitTestVisible="False"
+           HorizontalAlignment="Left"
+           VerticalAlignment="Top" />
+
     <Border Grid.RowSpan="3"
             Background="{DynamicResource NxGlowLeft}"
             IsHitTestVisible="False" />
@@ -457,7 +467,7 @@
         <!-- 流程视图：序号轨道 + 步骤卡 + 说明块 -->
         <Grid Grid.Row="0" IsVisible="{Binding IsWorkflowView}" RowDefinitions="62,*">
           <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="32,0,32,0">
-            <StackPanel VerticalAlignment="Center" Spacing="2">
+            <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,16,0">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <TextBlock Text="工作流" Classes="hint" VerticalAlignment="Center" />
                 <Path Data="M9 6l6 6-6 6"
@@ -467,9 +477,13 @@
                       Height="8"
                       Stretch="Uniform"
                       VerticalAlignment="Center" />
-                <TextBlock Text="{Binding SelectedWorkflow.Name}" Classes="page-title" />
+                <TextBlock Text="{Binding SelectedWorkflow.Name}"
+                           Classes="page-title"
+                           TextTrimming="CharacterEllipsis" />
               </StackPanel>
-              <TextBlock Text="{Binding SelectedWorkflow.Description}" Classes="page-sub" />
+              <TextBlock Text="{Binding SelectedWorkflow.Description}"
+                         Classes="page-sub"
+                         TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
@@ -507,9 +521,15 @@
             </StackPanel>
           </Grid>
 
-          <ScrollViewer Grid.Row="1" Padding="32,0,32,32" VerticalScrollBarVisibility="Auto">
-            <Grid>
+          <!-- 内边距放在内容 Grid 上：ScrollViewer.Padding 在测量内容时不参与扣减，
+               单行内容过长时会让步骤卡比可视宽度宽一截、右侧按钮被窗口裁剪。 -->
+          <ScrollViewer Grid.Row="1"
+                        AutomationProperties.AutomationId="workflow.scroll"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="32,0,32,32">
               <ItemsControl ItemsSource="{Binding SelectedWorkflow.Steps}"
+                            AutomationProperties.AutomationId="workflow.steps"
                             IsVisible="{Binding SelectedWorkflow.HasSteps}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
@@ -525,7 +545,6 @@
                                 Margin="0,30,0,0"
                                 IsVisible="{Binding ShowRail}" />
                         <Border Classes="step-index"
-                                IsVisible="{Binding !IsNote}"
                                 Classes.done="{Binding IsDone}"
                                 Classes.current="{Binding IsCurrent}"
                                 Classes.failed="{Binding IsFailed}">
@@ -533,37 +552,15 @@
                         </Border>
                       </Grid>
 
-                      <!-- 说明块 -->
-                      <Grid Grid.Column="2"
-                            IsVisible="{Binding IsNote}"
-                            ColumnDefinitions="3,*"
-                            Margin="0,2,0,14">
-                        <Border Width="2"
-                                Background="#33FFFFFF"
-                                CornerRadius="1"
-                                Margin="0,2,0,2" />
-                        <TextBox Grid.Column="1"
-                                 Text="{Binding EditorText}"
-                                 AcceptsReturn="True"
-                                 TextWrapping="Wrap"
-                                 MinHeight="40"
-                                 Background="Transparent"
-                                 BorderThickness="0"
-                                 Padding="12,0,0,0"
-                                 FontSize="12.5"
-                                 Foreground="{DynamicResource NxText2}"
-                                 LostFocus="OnStepEditorLostFocus" />
-                      </Grid>
-
-                      <!-- 步骤卡 -->
+                      <!-- 步骤卡（独立说明与其他步骤一致：有序号、可标记完成、可编辑移动） -->
                       <Border Grid.Column="2"
                               Classes="step-card"
                               Classes.done="{Binding IsDone}"
                               Classes.current="{Binding IsCurrent}"
                               Classes.failed="{Binding IsFailed}"
-                              IsVisible="{Binding !IsNote}"
+                              AutomationProperties.AutomationId="{Binding Id, StringFormat='step.card.{0}'}"
                               Margin="0,0,0,14">
-                        <Grid RowDefinitions="Auto,Auto,Auto">
+                        <Grid RowDefinitions="Auto,Auto">
                           <Grid ColumnDefinitions="Auto,*,Auto">
                             <Border Classes="step-icon" Background="{DynamicResource NxHover}">
                               <Path Data="{Binding StepIcon}"
@@ -575,10 +572,14 @@
                             </Border>
                             <StackPanel Grid.Column="1"
                                         Spacing="1"
-                                        Margin="10,0,0,0"
+                                        Margin="10,0,12,0"
                                         VerticalAlignment="Center">
-                              <TextBlock Text="{Binding Title}" Classes="step-title" />
-                              <TextBlock Text="{Binding Subtitle}" Classes="step-meta" />
+                              <TextBlock Text="{Binding Title}"
+                                         Classes="step-title"
+                                         TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding Subtitle}"
+                                         Classes="step-meta"
+                                         TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                             <StackPanel Grid.Column="2"
                                         Orientation="Horizontal"
@@ -619,63 +620,141 @@
                                       IsEnabled="{Binding CanMoveDown}">
                                 <Path Data="M12 5v14 M6 13l6 6 6-6" />
                               </Button>
-                              <Button Classes="tool" Width="28" Height="28" ToolTip.Tip="更多">
+                              <Button Classes="tool"
+                                      Width="28"
+                                      Height="28"
+                                      ToolTip.Tip="折叠 / 展开详情"
+                                      AutomationProperties.AutomationId="step.expand"
+                                      Command="{Binding ToggleExpandCommand}"
+                                      IsVisible="{Binding HasDetails}">
+                                <Panel>
+                                  <Path Data="M6 9l6 6 6-6" IsVisible="{Binding IsDetailsExpanded}" />
+                                  <Path Data="M9 6l6 6-6 6" IsVisible="{Binding !IsDetailsExpanded}" />
+                                </Panel>
+                              </Button>
+                              <Button Classes="tool"
+                                      Width="28"
+                                      Height="28"
+                                      ToolTip.Tip="更多"
+                                      AutomationProperties.AutomationId="step.more">
                                 <Button.Flyout>
-                                  <MenuFlyout>
+                                  <MenuFlyout Placement="BottomEdgeAlignedRight">
                                     <MenuItem Header="编辑" Command="{Binding EditCommand}" />
                                     <MenuItem Header="上移" Command="{Binding MoveUpCommand}" />
                                     <MenuItem Header="下移" Command="{Binding MoveDownCommand}" />
+                                    <Separator />
+                                    <MenuItem Header="添加关联说明"
+                                              Command="{Binding AddNoteCommand}"
+                                              IsVisible="{Binding CanHostNote}" />
+                                    <MenuItem Header="打开所在目录"
+                                              Command="{Binding OpenFolderCommand}"
+                                              IsVisible="{Binding CanOpenFolder}" />
+                                    <Separator />
                                     <MenuItem Header="删除" Command="{Binding DeleteCommand}" />
                                   </MenuFlyout>
                                 </Button.Flyout>
-                                <Path Data="M6 12h.01 M12 12h.01 M18 12h.01" StrokeThickness="2.2" />
+                                <!-- 三个圆点：用椭圆而不是零长度路径，避免 Stretch 把点拉成横条 -->
+                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                  <Ellipse Width="2.6" Height="2.6" Fill="{DynamicResource NxText2}" />
+                                  <Ellipse Width="2.6" Height="2.6" Fill="{DynamicResource NxText2}" />
+                                  <Ellipse Width="2.6" Height="2.6" Fill="{DynamicResource NxText2}" />
+                                </StackPanel>
                               </Button>
                             </StackPanel>
                           </Grid>
 
-                          <Grid Grid.Row="1"
-                                IsVisible="{Binding IsEmbed}"
-                                Margin="0,10,0,0"
-                                RowDefinitions="Auto,*">
-                            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
-                              <TextBlock Text="{Binding EditorHint}"
-                                         Classes="step-meta"
-                                         VerticalAlignment="Center"
-                                         TextTrimming="CharacterEllipsis" />
-                              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                <Button Classes="plain"
-                                        Content="还原"
-                                        FontSize="11"
-                                        Padding="8,2"
-                                        Command="{Binding ReloadEditorCommand}" />
-                                <Button Classes="plain"
-                                        Content="保存"
-                                        FontSize="11"
-                                        Padding="8,2"
-                                        Click="OnSaveStepEditor" />
-                              </StackPanel>
-                            </Grid>
-                            <TextBox Grid.Row="1"
-                                     Text="{Binding EditorText}"
-                                     AcceptsReturn="True"
-                                     Height="150"
-                                     TextWrapping="NoWrap"
-                                     FontFamily="{DynamicResource NxMonoFontFamily}"
-                                     FontSize="11.5"
-                                     Background="#0F1218"
-                                     BorderBrush="{DynamicResource NxStroke}"
-                                     BorderThickness="1"
-                                     CornerRadius="8"
-                                     Padding="10,8"
-                                     LostFocus="OnStepEditorLostFocus" />
-                          </Grid>
+                          <!-- 详情区：关联说明 + 说明正文 + 内嵌编辑 + 输出，可按步骤折叠 -->
+                          <StackPanel Grid.Row="1"
+                                      Spacing="10"
+                                      Margin="0,10,0,0"
+                                      IsVisible="{Binding ShowDetails}">
+                            <ItemsControl ItemsSource="{Binding AttachedNotes}"
+                                          IsVisible="{Binding HasAttachedNotes}">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                  <Grid ColumnDefinitions="2,*" Margin="0,0,0,6">
+                                    <Border Background="#33FFFFFF"
+                                            CornerRadius="1"
+                                            Margin="0,2,0,2" />
+                                    <StackPanel Grid.Column="1" Margin="10,0,0,0" Spacing="2">
+                                      <TextBlock Text="{Binding Title}"
+                                                 Classes="step-meta"
+                                                 TextTrimming="CharacterEllipsis" />
+                                      <TextBox Text="{Binding EditorText}"
+                                               AutomationProperties.AutomationId="step.attachedNote"
+                                               Watermark="写点说明…"
+                                               AcceptsReturn="True"
+                                               TextWrapping="Wrap"
+                                               MinHeight="32"
+                                               Background="Transparent"
+                                               BorderThickness="0"
+                                               Padding="0"
+                                               FontSize="12.5"
+                                               Foreground="{DynamicResource NxText2}"
+                                               LostFocus="OnStepEditorLostFocus" />
+                                    </StackPanel>
+                                  </Grid>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
-                          <Border Grid.Row="2" IsVisible="{Binding HasBody}" Margin="0,10,0,0">
-                            <SelectableTextBlock Text="{Binding BodyText}"
-                                                 FontSize="12.5"
-                                                 Foreground="{DynamicResource NxText2}"
-                                                 TextWrapping="Wrap" />
-                          </Border>
+                            <!-- 独立说明：正文与其他步骤的详情一样放在卡片内，可折叠 -->
+                            <TextBox IsVisible="{Binding IsNote}"
+                                     Text="{Binding EditorText}"
+                                     AutomationProperties.AutomationId="step.note"
+                                     Watermark="写点说明…"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     MinHeight="52"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Padding="0"
+                                     FontSize="12.5"
+                                     Foreground="{DynamicResource NxText2}"
+                                     LostFocus="OnStepEditorLostFocus" />
+
+                            <Grid IsVisible="{Binding IsEmbed}" RowDefinitions="Auto,*">
+                              <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                                <TextBlock Text="{Binding EditorHint}"
+                                           Classes="step-meta"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                  <Button Classes="plain"
+                                          Content="还原"
+                                          FontSize="11"
+                                          Padding="8,2"
+                                          Command="{Binding ReloadEditorCommand}" />
+                                  <Button Classes="plain"
+                                          Content="保存"
+                                          FontSize="11"
+                                          Padding="8,2"
+                                          Click="OnSaveStepEditor" />
+                                </StackPanel>
+                              </Grid>
+                              <TextBox Grid.Row="1"
+                                       Text="{Binding EditorText}"
+                                       AutomationProperties.AutomationId="step.editor"
+                                       AcceptsReturn="True"
+                                       Height="150"
+                                       TextWrapping="NoWrap"
+                                       FontFamily="{DynamicResource NxMonoFontFamily}"
+                                       FontSize="11.5"
+                                       Background="#0F1218"
+                                       BorderBrush="{DynamicResource NxStroke}"
+                                       BorderThickness="1"
+                                       CornerRadius="8"
+                                       Padding="10,8"
+                                       LostFocus="OnStepEditorLostFocus" />
+                            </Grid>
+
+                            <Border IsVisible="{Binding HasBody}">
+                              <SelectableTextBlock Text="{Binding BodyText}"
+                                                   FontSize="12.5"
+                                                   Foreground="{DynamicResource NxText2}"
+                                                   TextWrapping="Wrap" />
+                            </Border>
+                          </StackPanel>
                         </Grid>
                       </Border>
                     </Grid>
@@ -828,3 +907,5 @@
     </Border>
   </Grid>
 </Window>
+
+

@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using MyOne.Core.Models;
+using MyOne.Desktop.Services;
 
 namespace MyOne.Desktop.Views;
 
@@ -17,6 +18,7 @@ public partial class WorkflowEditorWindow : Window
         NameBox.Text = workflow.Name;
         DescriptionBox.Text = workflow.Description ?? string.Empty;
         Opened += (_, _) => NameBox.Focus();
+        InputFocus.Attach(this, FocusSink);
     }
 
     private void OnSave(object? sender, RoutedEventArgs e)

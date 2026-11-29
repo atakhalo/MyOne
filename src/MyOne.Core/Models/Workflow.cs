@@ -43,6 +43,15 @@ public sealed class WorkflowStep
     /// <summary>Type = Item 时引用的条目 Id。</summary>
     public string? ItemId { get; set; }
 
+    /// <summary>
+    /// Type = Item 且没有引用条目列表时使用的「流程内嵌条目」：
+    /// 只属于这一步，不进入条目 / 条目组，随 workflows.json 一起保存。
+    /// </summary>
+    public Item? EmbeddedItem { get; set; }
+
+    /// <summary>说明步骤关联到的步骤 Id；为空表示独立说明（单独成块显示）。</summary>
+    public string? NoteStepId { get; set; }
+
     public string? Title { get; set; }
 
     /// <summary>Note 的正文，或 Script 的脚本文本。</summary>
@@ -56,6 +65,7 @@ public sealed class WorkflowStep
 
     public StepStatus Status { get; set; } = StepStatus.Pending;
 
+    /// <summary>详情（内嵌编辑区 / 关联说明 / 输出）是否折叠。</summary>
     public bool Collapsed { get; set; }
 
     public DateTimeOffset? CompletedAt { get; set; }
@@ -65,6 +75,8 @@ public sealed class WorkflowStep
         Id = Id,
         Type = Type,
         ItemId = ItemId,
+        EmbeddedItem = EmbeddedItem?.Clone(),
+        NoteStepId = NoteStepId,
         Title = Title,
         Content = Content,
         Interpreter = Interpreter,

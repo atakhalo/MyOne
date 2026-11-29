@@ -7,7 +7,10 @@ public interface IDialogService
 {
     Task<Item?> EditItemAsync(Item item, bool isNew);
 
-    Task<WorkflowStep?> EditWorkflowStepAsync(WorkflowStep step, IReadOnlyList<Item> items);
+    Task<WorkflowStep?> EditWorkflowStepAsync(
+        WorkflowStep step,
+        IReadOnlyList<Item> items,
+        IReadOnlyList<WorkflowStep> steps);
 
     Task<Workflow?> EditWorkflowAsync(Workflow workflow);
 
